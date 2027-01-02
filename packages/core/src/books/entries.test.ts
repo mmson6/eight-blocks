@@ -72,8 +72,8 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       tax: c(93),
       fee: c(620),
       cardFee: c(212),
-      taxFiledBy: "roastery",
-    } as const;
+      ourTax: c(0),
+    };
     it("gives the roaster its part at once, less our commission and the fee of the card", () => {
       expect(lines(invoicePaid(studio))).toEqual({
         stripe_clearing: 6293,

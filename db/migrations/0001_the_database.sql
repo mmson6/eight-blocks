@@ -5281,6 +5281,8 @@ create table wholesale_bill_part (
   roastery_id    uuid not null references roastery (id),
   coffee_cents   integer not null check (coffee_cents >= 0),
   tax_cents      integer not null,
+  -- The part of the tax that we send to the state, as each order on it says. The roaster sends the rest.
+  our_tax_cents  integer not null,
   fee_cents      integer not null,
   card_fee_cents integer not null check (card_fee_cents >= 0),
   primary key (bill_id, roastery_id),

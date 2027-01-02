@@ -71,7 +71,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 
 - One button for any number of roasters. It says the amount with sales tax, and that amount counts: if a price has changed meanwhile, the page shows the new one first.
 - All coffees of one order are in one roast. Coffees of one roaster that are never roasted on the same day become two orders, and the page says so before.
-- Changing and calling off are free until orders for the roast close. After that only the roaster can call it off, with a reason.
+- Changing and calling off are free until orders for the roast close. After that only the roaster can call it off, with a reason. A coffee that is in the order already keeps the price that its page says, and a new one costs what the list says today **(proposed)**.
 - The most of one coffee is 200 bags. More is a call.
 - "Same as last time" puts the last order into the sheet.
 
@@ -96,6 +96,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 - **One of two coffees is sold out:** the other one comes, and the email of the day before says which one is missing. It stays in the regular order, also when somebody changes the rest, and comes again by itself.
 - **The coffee is over for good**, for the season or off the price list, and nothing else is in the order **(proposed)**: it waits, and one email says so (`isAllOver`). It goes on as soon as somebody picks another coffee. Before, the same email would have come with every turn.
 - Only at roasters that have said yes.
+- **Our invoice is two weeks late:** nobody begins or changes a regular order, and no next turn is planned. As soon as it is paid, the next one stands there.
 - **The roaster takes a break**, or may not sell for a while: what was ordered before still goes out. A turn that falls into the break is left out, and the business hears it two days before (`business_skipped`). If the roaster is back before orders for a roast close, that turn comes (`isThereFor`). It goes on by itself.
 - **The roaster stops selling here**: no turn is planned for a roast that closes after its last day. The page of the regular orders names that day from the start, and the email about the last turn says “This is the last one” **(proposed)**. The night after its last day every account closes, like with “Close this account” (13.16), and each business hears it. An account that only asked gets a no.
 
@@ -114,7 +115,7 @@ The list of a day shows what cafés and offices get, on **Today**, in the roast 
 
 - Ten minutes long it can be taken back, and nobody has heard of it. After that the business gets the email. If something came off its invoice meanwhile, it cannot be taken back anymore: the money would come off an invoice on which it never stood.
 - **Nobody pressed it** **(proposed)**. Until somebody does, it stands on no invoice. So at 10:00 am on the next day the owners and managers get one email with all of these, and they stay on Today. We never put something on an invoice by ourselves, because nobody but the shop knows. The next turn of a regular order is planned meanwhile, as if it had gone out.
-- Something was wrong: the roaster takes money off, with words that stand on the invoice. The sales tax and our share go along. If the invoice is paid already, it comes off the next one.
+- Something was wrong: the roaster takes money off, with words that stand on the invoice. The sales tax and our share go along. If the invoice is paid already, it comes off the next ones, until nothing of it is left. An invoice of which nothing is left to pay is closed, and nobody is reminded of it.
 - **Somebody is paying it right now** **(proposed)**. From the press on “Pay” until their bank has answered the invoice stands still, so nobody pays for something else than what stands on it: what comes off now comes off the next one, and an order on it cannot be taken back. Whoever leaves in front of the bank's question has half an hour. After that the payment has ended, and the invoice can change again. Two colleagues who press at the same moment make one payment.
 
 ## 9. Three ways to pay
@@ -149,7 +150,7 @@ An own account may also pay "here". Then the roaster pays the card or bank fee a
 ## 10. Sales tax and the certificate
 
 - An office **drinks** the coffee. It pays sales tax, like anybody at the counter: 1.5% in Chicago, 2.5% in Evanston, by address (`NUMBERS.md`, section 6).
-- A café **sells it on**. It pays none, but only while the roaster holds its resale certificate. Without that paper the state may ask the roaster for the tax. So until the roaster has looked at the certificate and typed its day, sales tax is on the invoice.
+- A café **sells it on**. It pays none, but only while the roaster holds its resale certificate. Without that paper the state may ask the roaster for the tax. So until the roaster has looked at the certificate and typed its day, sales tax is on the invoice. What was ordered before that day and goes out after it has none.
 - A certificate counts for three years (`CERTIFICATE_YEARS`). A new file waits for a look by each roaster; until then the old one still counts.
 - 30 days before its end the café and the roaster hear about it, once (`CERTIFICATE_WARNING_DAYS`, **proposed**). Without a new one sales tax is on the invoice from the last day on, and both pages say so (`certificateNow`).
 - The name of the form belongs to the state and stands in `sales_tax_rule.resale_form`.

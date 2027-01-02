@@ -242,6 +242,8 @@ export interface WholesaleCredit {
   readonly coffee: Cents;
   readonly tax: Cents;
   readonly fee: Cents;
+  /** As its order says. */
+  readonly taxFiledBy: TaxFiler;
   readonly because: string;
   readonly billId: string | null;
   readonly givenAt: Date;
@@ -251,6 +253,8 @@ export interface BillPart {
   readonly shopId: string;
   readonly coffee: Cents;
   readonly tax: Cents;
+  /** The part of the tax that we send to the state. */
+  readonly ourTax: Cents;
   readonly fee: Cents;
   readonly cardFee: Cents;
 }
@@ -449,11 +453,13 @@ export interface WholesaleBook {
     /** Not on a bill yet. */
     readonly waitsFor?: { readonly companyId: string; readonly shopIds: readonly string[] };
   }): Promise<WholesaleCredit[]>;
-  addCredit(c: Omit<WholesaleCredit, "id" | "number"> & { readonly givenBy: string }): Promise<void>;
-  /** null: they wait for the next bill again. */
-  putCredits(ids: readonly string[], billId: string | null): Promise<void>;
-  /** What was taken off this bill waits again. */
-  freeCredits(billId: string): Promise<void>;
+  addCredit(
+    c: Omit<WholesaleCredit, "id" | "number" | "taxFiledBy"> & { readonly givenBy: string },
+  ): Promise<void>;
+  /** So much of it comes off this bill. The rest of it waits on. */
+  useCredit(id: string, billId: string, part: Pick<WholesaleCredit, "coffee" | "tax" | "fee">): Promise<void>;
+  /** They wait for the next bill again. */
+  freeCredits(ids: readonly string[]): Promise<void>;
 
   /** What the clock has to do now. */
   due(now: Date): Promise<{

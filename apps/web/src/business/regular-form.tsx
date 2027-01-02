@@ -9,6 +9,7 @@ import {
   type RegularBusiness,
   setBusinessRegular,
 } from "@eightblocks/contracts";
+import { STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -119,7 +120,9 @@ export function RegularForm({
             ? "Ten regular orders are the most. Change one of them instead."
             : error.code === "sold_out"
               ? "One of these coffees is not on the list anymore. Load the page again."
-              : null,
+              : error.code === "unpaid_bill"
+                ? `An invoice is more than ${w.span(STOP_LATE_DAYS)} late. Pay it first.`
+                : null,
     );
   };
   const stop = () =>

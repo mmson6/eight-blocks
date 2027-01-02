@@ -10,7 +10,7 @@ import type { Tx } from "../tx";
 import type { WholesaleRegular } from "./book";
 import { isAllOver } from "./over";
 import { planRegular } from "./plan-regular";
-import { companyOf, roastsWithAll, suppliersOf, type Wanted } from "./sheet";
+import { companyOf, roastsWithAll, suppliersOf, unpaidBill, type Wanted } from "./sheet";
 import { endOrder } from "./steps";
 
 // The same bags again and again (Web 13.12). The company changes them alone, until orders for the next roast close.
@@ -58,6 +58,8 @@ export function makeBusinessRegulars({ unit, clock }: RegularBusinessDeps) {
     const company = await companyOf(tx, userId, slug);
     const [supplier] = await suppliersOf(tx, company, shopId);
     if (supplier?.account?.status !== "open") throw new Refused("not_yours", { why: "no_account" });
+    const bill = await unpaidBill(tx, company.id, now);
+    if (bill) throw new Refused("unpaid_bill", { bill });
     const lines = wish.lines.filter((l) => l.bags > 0);
     if (lines.length === 0) throw new Refused("invalid_request", { field: "lines" });
     if (lines.some((l) => !Number.isInteger(l.bags) || l.bags > MOST_BAGS))

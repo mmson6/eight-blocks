@@ -3,7 +3,7 @@ import { certificateNow, certificateUntil } from "../shared/certificate";
 import { cents } from "../shared/money";
 import { plainDate } from "../shared/plain-date";
 import { askEventBy, bagsForEvent, coffeeForEvent, goodStart } from "./bags";
-import { billFees, byNeed, dueOn, invoiceNow, mayRemindAgain, remindNow } from "./bill";
+import { billFees, byNeed, dueOn, invoiceNow, mayRemindAgain, remindNow, whatFits } from "./bill";
 import { goesOutOn, wayTo } from "./on-its-way";
 import { paysNoTax, wholesaleRate } from "./terms";
 
@@ -131,6 +131,29 @@ describe("sales tax", () => {
 });
 
 describe("a bill", () => {
+  const m = (coffee: number, tax: number, fee: number) => ({
+    coffee: cents(coffee),
+    tax: cents(tax),
+    fee: cents(fee),
+  });
+  it.each([
+    ["all of it fits", m(2000, 30, 200), m(6200, 93, 0), m(2000, 30, 200)],
+    [
+      "it takes the whole bill, to the cent, and the rest waits",
+      m(18_600, 279, 1860),
+      m(6200, 93, 0),
+      m(6200, 93, 620),
+    ],
+    [
+      "nothing is taxed anymore: no more than the bill is worth",
+      m(6200, 93, 620),
+      m(6200, 0, 0),
+      m(6108, 92, 611),
+    ],
+    ["the bill is worth nothing", m(2000, 30, 200), m(0, 0, 0), null],
+  ])("what comes off the next one: %s", (_, credit, room, part) => {
+    expect(whatFits(credit, room)).toEqual(part);
+  });
   it("stands where somebody needs it: late ones first, and what is paid at the end", () => {
     const bill = (
       name: string,

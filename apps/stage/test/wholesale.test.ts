@@ -306,6 +306,10 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const sam = await office();
       const { orders } = await order(sam, { [HOUSE]: 1 });
       const number = orders[0]?.number ?? "";
+      // The roaster raises the price meanwhile. What is in the order keeps the one that its page says.
+      await sql`update wholesale_coffee set price_cents = 7200 where id = ${await row(HOUSE)}`.execute(
+        stage.world.db,
+      );
       await sam.call(changeBusinessOrder, {
         params: { ...studio, number },
         body: { lines: await lines({ [HOUSE]: 2, [BRAZIL]: 1 }) },
@@ -367,6 +371,20 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
       const account = await ana.call(getBusinessAccount, { params: { ...shop, id } });
       expect(account.rate).toEqual({ nowBps: 1000, later: { from: "2028-04-15", bps: 500 } });
+    });
+
+    it("sells out before the yes: the account opens all the same, and the order says why it ended", async () => {
+      const sam = await office([]);
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      await sql`update product set sale_state = 'sold_out' where slug = 'house-espresso'`.execute(
+        stage.world.db,
+      );
+      const ana = await stage.team("ana");
+      const id = (await ana.call(listBusinessAccounts, { params: shop })).accounts[0]?.id ?? "";
+      await ana.call(answerBusinessAccount, { params: { ...shop, id }, body: { say: "yes", pays: "here" } });
+      expect((await mail(SAM, "business_account")).subject).toBe("Your account at Blue Door is open");
+      expect((await look(sam, number)).state).toMatchObject({ is: "called_off", because: "sold_out" });
+      expect((await mail(SAM, "business_called_off")).text).toContain("sold out");
     });
 
     it("hears no with a reason, and cannot ask the same roaster again", async () => {
@@ -588,6 +606,11 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // Days later somebody presses it after all. It stands on the invoice, and nothing is planned twice.
       await at("2027-04-28T15:00:00Z");
       const ana = await stage.team("ana");
+      const next = await nextOf(sam);
+      expect((await out(ana, [first])).status).toBe(200);
+      // The wrong line, and back. The turn that waits had been planned before.
+      await ana.call(wholesaleNotOut, { params: { ...shop, number: first } });
+      expect(await nextOf(sam)).toBe(next);
       expect((await out(ana, [first])).status).toBe(200);
       await stage.given.clock({ minutes: 11 });
       expect(await look(sam, first)).toMatchObject({ state: { is: "went_out" } });
@@ -785,11 +808,18 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
       const { accounts } = await ana.call(listBusinessAccounts, { params: shop });
       const id = accounts[0]?.id ?? "";
+      // Its first year here was over long ago.
+      await sql`update wholesale_account set first_until = '2026-09-01' where id = ${id}`.execute(
+        stage.world.db,
+      );
+      const rate = async () => (await ana.call(getBusinessAccount, { params: { ...shop, id } })).rate?.nowBps;
+      expect(await rate()).toBe(RATES.laterBps);
       await ana.call(closeBusinessAccount, { params: { ...shop, id }, body: { to: "closed" } });
       const { roasters } = await sam.call(listSuppliers, { params: studio });
       expect(roasters.map((r) => r.shop.slug)).not.toContain("blue-door");
       await ana.call(closeBusinessAccount, { params: { ...shop, id }, body: { to: "open" } });
       expect((await sam.call(listSuppliers, { params: studio })).roasters[0]?.state?.is).toBe("open");
+      expect(await rate()).toBe(RATES.laterBps);
     });
 
     it("sees nothing of another roaster's businesses", async () => {
@@ -908,6 +938,8 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         status: "declined",
         because: "not_enough",
       });
+      // From now on we file the tax here. Of these orders the shops still do.
+      await stage.world.change("market", { slug: "chicago" }, { tax_filed_by: "eightblocks" });
       expect((await pay(sam, number, total, "card_4242424242424242")).body).toMatchObject({ status: "paid" });
       // Our part is 10% of the coffee, and the fee of the card is theirs: 2.9% and 30 cents, shared.
       expect(await ledger(["invoice_paid"])).toEqual({
@@ -1035,6 +1067,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
     it("goes out on the first of the month, is reminded of, and stops new orders after two weeks", async () => {
       const { sam, number } = await billed();
+      const account = await stage.given.accountOf({ company: "fullerton-studio" });
       await at("2027-05-01T14:00:00Z");
       const sent = await mail(SAM, "business_bill");
       expect(sent.subject).toBe(`Invoice ${number} from Eight Blocks: $124.85`);
@@ -1048,8 +1081,15 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         body: { lines: await lines({ [HOUSE]: 1 }), totalCents: 6293 },
       });
       expect([no.code, no.details.bill]).toEqual(["unpaid_bill", number]);
+      // A regular order is a new order, too. Its next turn waits until the invoice is paid.
+      const turns = async () =>
+        (await sam.call(listBusinessRegulars, { params: studio })).regular.map((r) => r.state.is);
+      await stage.given.regular({ account, everyWeeks: 1, firstOn: "2027-05-20", lines: { [HOUSE]: 1 } });
+      expect(await turns()).toEqual(["looks_for_a_roast"]);
       const { bills } = await sam.call(listBusinessBills, { params: studio });
       await pay(sam, number, bills[0]?.totalCents ?? 0, "card_4242424242424242");
+      await stage.given.clock({ minutes: 11 });
+      expect(await turns()).toEqual(["next_is_planned"]);
       expect((await order(sam, { [HOUSE]: 1 })).orders).toHaveLength(1);
     });
 
@@ -1203,6 +1243,46 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         expect((await open())?.totalCents).toBe(6293 - 5075);
       });
 
+      it("comes off as many bills as it takes, and nothing of them is owed", async () => {
+        await stage.given.suppliers();
+        const { id } = await stage.given.ownAccount({
+          name: "Corner Table Cafe",
+          email: "orders@cornertable.example",
+        });
+        await stage.given.delivered({ account: id, on: "2027-04-09", lines: { [HOUSE]: 3 } });
+        const ana = await stage.team("ana");
+        const bills = async () =>
+          (await ana.call(listWholesaleBills, { params: shop })).bills.map((b) => [b.state.is, b.totalCents]);
+        const [first] = (await ana.call(listWholesaleBills, { params: shop })).bills;
+        const number = first?.number ?? "";
+        await ana.call(setWholesaleBill, { params: { ...shop, number }, body: { what: "arrived" } });
+        const { items } = await ana.call(getWholesaleBill, { params: { ...shop, number } });
+        // In two parts, whose tax would be a cent too much if each was rounded alone.
+        const off = { params: { ...shop, number: items[0]?.order ?? "" } };
+        for (const coffeeCents of [3100, 15_500])
+          await ana.call(takeOffWholesale, { ...off, body: { coffeeCents, words: "All of it was stale." } });
+        const numbers: string[] = [];
+        for (let n = 0; n < 4; n++)
+          numbers.push(
+            ...(
+              await ana.call(typeWholesaleOrder, {
+                params: { ...shop, id },
+                body: { lines: await lines({ [HOUSE]: 1 }) },
+              })
+            ).numbers,
+          );
+        await at(FRIDAY);
+        for (const one of numbers) expect((await out(ana, [one])).status).toBe(200);
+        // Three of them are worth nothing, and on no list.
+        expect((await bills()).sort()).toEqual([
+          ["due", 6293],
+          ["paid", 18_879],
+        ]);
+        // Nobody has paid for the first one, so nothing keeps it from being taken back.
+        const params = { ...shop, number: numbers[0] ?? "" };
+        expect((await ana.ask(wholesaleNotOut, { params })).status).toBe(200);
+      });
+
       it("brings its tax back, also when nothing is taxed anymore", async () => {
         const { sam, ana, open } = await owed(1000);
         await stage.world.db.updateTable("company").set({ sells_it_on: true }).execute();
@@ -1275,6 +1355,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(accounts[0]?.newCertificate).toBe(true);
       const id = accounts[0]?.id ?? "";
       const look = async () => (await ana.call(getBusinessAccount, { params: { ...shop, id } })).certificate;
+      const { orders } = await order(sam, { [HOUSE]: 1 });
       expect(await look()).toMatchObject({
         isNew: true,
         state: { is: "waits" },
@@ -1296,6 +1377,13 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const leo = (await stage.customer("Leo")).browser;
       const url = pathOf(sendCertificate, { params: studio });
       expect((await leo.send(url, Buffer.from("%PDF-1.4 mine"), "application/pdf")).statusCode).toBe(404);
+      // They ordered before the roaster had looked. It goes out now, and no tax stands on the invoice.
+      await at(FRIDAY);
+      await out(
+        ana,
+        orders.map((o) => o.number),
+      );
+      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.totalCents).toBe(6200);
     });
 
     it("is told a month before a certificate runs out, once, to the café and to each roaster", async () => {

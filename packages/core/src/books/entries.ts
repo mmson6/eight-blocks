@@ -276,16 +276,18 @@ export const pointsCounted = (more: Cents): Entry =>
 export interface InvoicePart {
   readonly coffee: Cents;
   readonly tax: Cents;
+  /** The part of it that we send to the state. The roaster sends the rest. */
+  readonly ourTax: Cents;
   /** Our commission. */
   readonly fee: Cents;
   readonly cardFee: Cents;
-  readonly taxFiledBy: "roastery" | "eightblocks";
 }
 export const invoicePaid = (p: InvoicePart): Entry =>
   entry("invoice_paid", {
     stripe_clearing: p.coffee + p.tax,
     roastery_payable: -(p.coffee - p.fee - p.cardFee),
-    [taxAccount(p.taxFiledBy)]: -p.tax,
+    sales_tax_payable: -p.ourTax,
+    sales_tax_for_shops: -(p.tax - p.ourTax),
     commission_revenue: -p.fee,
     processing_fees: -p.cardFee,
   });

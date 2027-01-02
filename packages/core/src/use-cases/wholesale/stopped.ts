@@ -4,7 +4,7 @@ import { NotFound } from "../../shared/refused";
 import type { StopRecord } from "../problems/stops";
 import type { Tx } from "../tx";
 import type { WholesaleBill, WholesaleLine, WholesaleOrder } from "./book";
-import { billNow, makeRoom, mayChange } from "./on-a-bill";
+import { makeRoom, mayChange, voidIfNothing } from "./on-a-bill";
 import { planRegular } from "./plan-regular";
 import { sumOf } from "./sheet";
 import { endOrder, tellCompany } from "./steps";
@@ -35,21 +35,29 @@ export async function stoppedIn(
   return found;
 }
 
-/** It comes off its bill, or off the next one if this one is paid, or somebody is paying it. */
+/**
+ * It comes off its bill, or off the next one if this one is paid, or somebody is paying it. Its tax and our share are what all of it makes, less what
+ * came off before. Each part rounded alone would leave a cent, or take one too many.
+ */
 export async function comesOff(
   tx: Tx,
   order: WholesaleOrder,
   o: { readonly coffee: Cents; readonly because: string; readonly by: string; readonly now: Date },
-): Promise<{ readonly next: boolean }> {
+): Promise<{ readonly next: boolean; readonly cents: Cents }> {
   const bill: WholesaleBill | null = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
   const isOpen = bill !== null && mayChange(bill);
+  const before = await tx.wholesale.credits({ orderId: order.id });
+  const gone = (pick: "coffee" | "tax" | "fee") => before.reduce((n, c) => n + c[pick], 0);
+  const rest = (bps: number, pick: "tax" | "fee") =>
+    cents(applyRate(cents(gone("coffee") + o.coffee), bps) - gone(pick));
+  const tax = rest(order.taxBps, "tax");
   await tx.wholesale.addCredit({
     orderId: order.id,
     shopId: order.shopId,
     companyId: order.companyId,
     coffee: o.coffee,
-    tax: applyRate(o.coffee, order.taxBps),
-    fee: applyRate(o.coffee, order.feeBps),
+    tax,
+    fee: rest(order.feeBps, "fee"),
     because: o.because,
     billId: isOpen ? bill.id : null,
     givenBy: o.by,
@@ -57,10 +65,9 @@ export async function comesOff(
   });
   if (isOpen) {
     await makeRoom(tx, bill);
-    if (bill.issuedOn && (await billNow(tx, bill)).total === 0)
-      await tx.wholesale.saveBill(bill.id, { status: "void" });
+    await voidIfNothing(tx, bill);
   }
-  return { next: !isOpen };
+  return { next: !isOpen, cents: cents(o.coffee + tax) };
 }
 
 /**
@@ -115,15 +122,15 @@ export async function stopForBusinesses(tx: Tx, stop: StopRecord, now: Date): Pr
         await tell("out");
         continue;
       }
-      const { next } = await comesOff(tx, order, {
+      const off = await comesOff(tx, order, {
         coffee,
         because: `Its roast was stopped: ${name}`,
         by: "stop",
         now,
       });
       await tell("out", {
-        cents: String(coffee + applyRate(coffee, order.taxBps)),
-        ...(next ? { next: "yes" } : {}),
+        cents: String(off.cents),
+        ...(off.next ? { next: "yes" } : {}),
       });
     }
   }

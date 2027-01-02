@@ -104,3 +104,29 @@ export function billFees(paidWith: "card" | "bank", rates: PaymentRates, parts: 
       : cents(Math.min(applyRate(total, rates.bank.rateBps), rates.bank.most));
   return shareOut(fee, parts);
 }
+
+interface Money {
+  readonly coffee: Cents;
+  readonly tax: Cents;
+  readonly fee: Cents;
+}
+/**
+ * Something came off after its bill was paid, so it comes off the next one: as much of it as that one has room for. Its tax and our share go along, and
+ * what is paid never goes below zero. null: nothing fits.
+ */
+export function whatFits(c: Money, room: Pick<Money, "coffee" | "tax">): Money | null {
+  const most = room.coffee + room.tax;
+  if (c.coffee <= room.coffee && c.coffee + c.tax <= most) return c;
+  const share = (of: number, coffee: number): Cents => cents(Math.round((of * coffee) / c.coffee));
+  const part = (coffee: number): Money => ({
+    coffee: cents(coffee),
+    // All of the bill. No cent of it stays because of rounding.
+    tax: coffee === room.coffee && c.tax >= room.tax ? room.tax : share(c.tax, coffee),
+    fee: share(c.fee, coffee),
+  });
+  // Something of it stays. So its row has coffee, and not only tax.
+  let coffee = Math.min(room.coffee, c.coffee - 1);
+  while (coffee > 0 && coffee + part(coffee).tax > most)
+    coffee = Math.min(coffee - 1, Math.ceil((most * c.coffee) / (c.coffee + c.tax)));
+  return coffee > 0 ? part(coffee) : null;
+}

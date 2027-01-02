@@ -154,6 +154,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time. Everybody who was on the team before is out, also their tablets, and the name, the tax account and the bank of the owner before are gone. If we had ended the work, the page stays closed until one of us takes that back |
 | 38 | A roast day says an hour for the pickup at which the shop is closed, because somebody typed it so, or because the hours of the week are others now | The page names an hour after the door opens, or the next open day. Before, it named the typed hour, and people stood at a closed door |
 | 39 | Somebody says “I am the owner” and sends the license, and whoever has the page answers “Yes, as staff” | The license counts, and a person compares it. Without a license they are staff |
+| 40 | A roaster raises a price, and a café takes one bag out of an order from before | The bags that stay keep the price that the order says. Before, they cost the new one, and nobody had read that |
+| 41 | Our invoice to an office is two weeks late, and it has a regular order | No next turn is planned until it is paid, and nobody begins or changes one. The document said “New orders wait everywhere”, and regular ones went on |
+| 42 | A roaster says yes to a new business, and its first coffee has sold out meanwhile | The account opens. The order ends, and the business reads that the coffee is sold out. Before, the yes did not work, and we told the business that the roaster had not answered |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

@@ -173,6 +173,7 @@ export function billRows(trx: Scoped) {
           shopId: r.roastery_id,
           coffee: cents(r.coffee_cents),
           tax: cents(r.tax_cents),
+          ourTax: cents(r.our_tax_cents),
           fee: cents(r.fee_cents),
           cardFee: cents(r.card_fee_cents),
         }));
@@ -190,6 +191,7 @@ export function billRows(trx: Scoped) {
               roastery_id: p.shopId,
               coffee_cents: p.coffee,
               tax_cents: p.tax,
+              our_tax_cents: p.ourTax,
               fee_cents: p.fee,
               card_fee_cents: p.cardFee,
             })),
@@ -204,7 +206,7 @@ export function billRows(trx: Scoped) {
           .selectFrom("wholesale_credit as k")
           .innerJoin("wholesale_order as o", "o.id", "k.order_id")
           .selectAll("k")
-          .select("o.number");
+          .select(["o.number", "o.tax_filed_by"]);
         if (o.billIds) query = query.where("k.bill_id", "in", [...o.billIds]);
         if (o.orderId) query = query.where("k.order_id", "=", o.orderId);
         if (o.waitsFor)
@@ -223,6 +225,7 @@ export function billRows(trx: Scoped) {
             coffee: cents(k.coffee_cents),
             tax: cents(k.tax_cents),
             fee: cents(k.fee_cents),
+            taxFiledBy: k.tax_filed_by,
             because: k.because,
             billId: k.bill_id,
             givenAt: k.given_at,
@@ -249,22 +252,29 @@ export function billRows(trx: Scoped) {
           .execute();
       }),
 
-    putCredits: (ids, billId) =>
+    useCredit: (id, billId, { coffee, tax, fee }) =>
+      asSystem(trx, async () => {
+        // What is left of it stands as a row of its own, and waits.
+        await sql`
+          insert into wholesale_credit
+            (order_id, roastery_id, company_id, coffee_cents, tax_cents, fee_cents, because, given_by, given_at)
+          select order_id, roastery_id, company_id, coffee_cents - ${coffee}::int, tax_cents - ${tax}::int, fee_cents - ${fee}::int,
+                 because, given_by, given_at
+          from wholesale_credit where id = ${id} and coffee_cents > ${coffee}`.execute(trx);
+        await trx
+          .updateTable("wholesale_credit")
+          .set({ bill_id: billId, coffee_cents: coffee, tax_cents: tax, fee_cents: fee })
+          .where("id", "=", id)
+          .execute();
+      }),
+
+    freeCredits: (ids) =>
       asSystem(trx, async () => {
         if (ids.length === 0) return;
         await trx
           .updateTable("wholesale_credit")
-          .set({ bill_id: billId })
-          .where("id", "in", [...ids])
-          .execute();
-      }),
-
-    freeCredits: (billId) =>
-      asSystem(trx, async () => {
-        await trx
-          .updateTable("wholesale_credit")
           .set({ bill_id: null })
-          .where("bill_id", "=", billId)
+          .where("id", "in", [...ids])
           .execute();
       }),
 

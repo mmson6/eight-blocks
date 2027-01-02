@@ -2801,6 +2801,7 @@ export interface WholesaleBillPartTable {
   roastery_id: string;
   coffee_cents: number;
   tax_cents: number;
+  our_tax_cents: number;
   fee_cents: number;
   card_fee_cents: number;
 }
