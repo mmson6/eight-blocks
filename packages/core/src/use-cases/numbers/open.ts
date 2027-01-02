@@ -606,13 +606,14 @@ function guessEvery(book: Book, shop: NumbersShop): FilesEvery {
   );
 }
 
-/** The next new rate of their town for coffee, if one is known. */
+/** The next new rate of their town for coffee, if one is known. Else the one that counts. */
 function nextRate(shop: NumbersShop, today: PlainDate) {
   const same = (r: { readonly town: string }) => r.town.toLowerCase() === shop.town.toLowerCase();
-  const next = shop.taxRates
-    .filter((r) => r.kind === "groceries" && same(r) && r.validFrom > today)
-    .sort((a, b) => (a.validFrom < b.validFrom ? -1 : 1))[0];
-  return next ? { town: shop.town, rateBps: next.rateBps, from: next.validFrom } : null;
+  const all = shop.taxRates
+    .filter((r) => r.kind === "groceries" && same(r))
+    .sort((a, b) => (a.validFrom < b.validFrom ? -1 : 1));
+  const it = all.find((r) => r.validFrom > today) ?? all.at(-1);
+  return it ? { town: shop.town, rateBps: it.rateBps, from: it.validFrom, checkedOn: it.checkedOn } : null;
 }
 
 function once<T>(work: () => T): () => T {

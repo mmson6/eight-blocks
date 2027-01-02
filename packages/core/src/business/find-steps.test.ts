@@ -92,9 +92,16 @@ describe("things with a date", () => {
     expect(kinds({ incomeTax: tax(inDays(3)) })).toEqual(["income_tax"]);
     expect(kinds({ licenseEndsOn: inDays(30) })).toEqual(["license"]);
     expect(kinds({ licenseEndsOn: inDays(31) })).toEqual([]);
-    const rate = (from: PlainDate) => ({ town: "Chicago", rateBps: 250, from });
+    const rate = (from: PlainDate, checkedOn = inDays(-60)) => ({
+      town: "Chicago",
+      rateBps: 250,
+      from,
+      checkedOn,
+    });
     expect(kinds({ taxRate: rate(inDays(20)) })).toEqual(["tax_rate"]);
     expect(kinds({ taxRate: rate(TODAY) })).toEqual([]);
+    // We put it right on its first day. Nobody has told the register yet.
+    expect(kinds({ taxRate: rate(TODAY, TODAY) })).toEqual(["tax_rate"]);
   });
   it("see a coffee whose green ends before its page says so", () => {
     expect(found({ lots: [lot({})] })[0]).toMatchObject({

@@ -90,7 +90,7 @@ export interface StepFacts {
     readonly due: PlainDate;
     readonly cents: Cents;
   } | null;
-  readonly taxRate: { readonly town: string; readonly rateBps: number; readonly from: PlainDate } | null;
+  readonly taxRate: (StepDetails["tax_rate"] & { readonly checkedOn: PlainDate }) | null;
   readonly licenseEndsOn: PlainDate | null;
   /** "On the page until", by coffee. */
   readonly pageUntil: ReadonlyMap<string, PlainDate>;
@@ -192,10 +192,18 @@ const incomeTax: Rule = (book, { incomeTax: tax }) => {
   const { due, ...detail } = tax;
   return [{ kind: "income_tax", about: detail.from, due, worthCents: null, detail }];
 };
-const taxRate: Rule = (book, { taxRate: rate }) =>
-  rate && rate.from > book.today && isWithin(book, rate.from, 21)
-    ? [{ kind: "tax_rate", about: rate.from, due: rate.from, worthCents: null, detail: rate }]
-    : [];
+const taxRate: Rule = (book, { taxRate: rate }) => {
+  if (!rate) return [];
+  const { checkedOn, ...detail } = rate;
+  const comes = detail.from > book.today && isWithin(book, detail.from, 21);
+  // We have put it right on its first day, or looked it up late.
+  const isLate =
+    checkedOn >= detail.from && detail.from <= book.today && detail.from > addDays(book.today, -7);
+  if (!comes && !isLate) return [];
+  const due = comes ? detail.from : book.today;
+  // Another rate for the same day is another thing to tell the register.
+  return [{ kind: "tax_rate", about: `${detail.from} ${detail.rateBps}`, due, worthCents: null, detail }];
+};
 
 const license: Rule = (book, { licenseEndsOn: due }) =>
   due && isWithin(book, due, 30) ? [{ kind: "license", about: "", due, worthCents: null, detail: {} }] : [];
