@@ -298,7 +298,11 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       "deliveries that nobody pays",
       sql`select o.number from wholesale_order o left join wholesale_bill b on b.id = o.bill_id
         where o.status = 'out' and o.kind <> 'sample' and o.coffee_cents > 0 and (b.id is null or b.status = 'void'
-          and not exists (select 1 from wholesale_credit c where c.order_id = o.id))`,
+          -- What was taken off can come from an older delivery.
+          and (select sum(x.coffee_cents + x.tax_cents) from wholesale_order x
+              where x.bill_id = b.id and x.roastery_id = o.roastery_id)
+            <> (select coalesce(sum(c.coffee_cents + c.tax_cents), 0) from wholesale_credit c
+              where c.bill_id = b.id and c.roastery_id = o.roastery_id))`,
     );
     // A label that was given back has cost nobody anything, and each other one what stands on it and what the mail has measured since.
     await none(
