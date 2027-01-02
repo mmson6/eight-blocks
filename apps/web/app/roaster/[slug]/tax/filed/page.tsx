@@ -35,7 +35,8 @@ export default async function Page({
         today={work.today}
         from={p.from}
         until={p.until}
-        toPay={p.sheet.toPay}
+        dueOn={p.dueOn}
+        toPay={p.toPay}
         filed={p.filed}
         next={p.next}
         back={paths.shop(slug, "tax", from ? { from } : {})}

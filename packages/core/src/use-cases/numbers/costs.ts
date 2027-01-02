@@ -1,11 +1,11 @@
 import { type CostKind, TREATMENT } from "../../business/costs";
 import { perDay, shopCostsFor } from "../../business/kept";
-import { putAside, salesTaxDueOn } from "../../business/tax";
+import { putAside, salesTaxDueOn, taxIn, toPayFor } from "../../business/tax";
 import { putAsideTitle, taxTitle } from "../../business/titles";
 import { whatIf } from "../../business/what-if";
 import { certificateUntil } from "../../shared/certificate";
 import { type Cents, cents, dollarsThatAddUp } from "../../shared/money";
-import { periodAfter, periodBefore } from "../../shared/period";
+import { periodAfter } from "../../shared/period";
 import {
   addDays,
   addMonths,
@@ -317,14 +317,11 @@ export function regularRowPage(at: OpenNumbers, id: string) {
 export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = null) {
   const { desk, today, shop, every, book } = at;
   if (!shop.tax) return { ready: false as const };
-  const tax =
-    from === null
-      ? await at.salesTax()
-      : await at.taxFor(periodAfter(every, { from: addDays(from, -1), until: addDays(from, -1) }));
+  const tax = from === null ? await at.salesTax() : await at.taxFor(at.returnFrom(from));
   if (!tax) return { ready: false as const };
   const next = periodAfter(every, tax);
-  const last = periodBefore(every, tax);
-  const late = tax.filed ? null : ((await at.taxFor(last))?.filed?.since ?? null);
+  const last = desk.filings.find((f) => f.filedOn !== null && f.until === addDays(tax.from, -1));
+  const late = last && !tax.filed ? (await at.taxFor(at.returnFrom(last.from)))?.filed?.since : null;
   const { rules } = shop.tax;
   const isOver = tax.until < today;
   const running = isOver ? await runningTax(at, next.from) : null;
@@ -347,7 +344,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     everyIsKnown: desk.setting.salesTaxEvery !== null,
     filed: tax.filed,
     /** The return before this one is not right anymore. */
-    before: late && { from: last.from, until: last.until, since: late },
+    before: last && late ? { from: last.from, until: last.until, since: late } : null,
     form: {
       name: shop.tax.form,
       site: shop.tax.site,
@@ -358,6 +355,11 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     state: shop.region,
     town: shop.town,
     sheet: { ...tax.sheet },
+    /** By the day on which it is filed. */
+    toPay: {
+      onTime: toPayFor(taxIn(tax.sheet), rules, false).toPay,
+      late: toPayFor(taxIn(tax.sheet), rules, true).toPay,
+    },
     resale: tax.filed
       ? cents(Math.max(0, tax.sheet.comesOff - tax.sheet.groceriesTax - tax.sheet.generalTax))
       : tax.buyers.resale,

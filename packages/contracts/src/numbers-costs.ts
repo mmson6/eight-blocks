@@ -250,6 +250,8 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
       /** (25) */
       toPay: Cents,
     }),
+    /** What is to pay if it is filed until `dueOn`, and after it. */
+    toPay: z.object({ onTime: Cents, late: Cents }),
     resale: Cents,
     drinkers: Cents,
     groceryRates: z.array(z.number()),

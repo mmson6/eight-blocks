@@ -18,11 +18,13 @@ import {
   listShopCoffees,
   saveBeans,
   saveBlend,
+  saveNumbersSetting,
   saveRates,
   saveShopCosts,
   saveTypedWeek,
   setFileColumns,
   soldNothing,
+  taxFiled,
   wouldLike,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -447,5 +449,14 @@ describe.skipIf(!adminUrl)("the numbers of a shop that begins", () => {
     expect(over.gaps.map((g) => [g.place, g.days.length, g.days[0]])).toEqual([
       ["website", 84, "2027-04-01"],
     ]);
+    // Filed on the last day and written down a day later is on time.
+    const filed = { from: "2027-04-01", filedOn: "2027-07-20", paidCents: null, confirmation: null };
+    await ana.call(taxFiled, { params, body: filed });
+    expect((await sheet()).sheet.toPay).toBe(over.toPay.onTime);
+    // Whoever files once a year can type as far back as the form asks.
+    await ana.call(saveNumbersSetting, { params, body: { salesTaxEvery: "year" } });
+    await stage.given.clock({ to: "2028-01-10T10:00:00-05:00" });
+    ana = await stage.team("ana");
+    expect((await type({ website: 50_000 }, { sure: true }, "2027-01-04")).status).toBe(200);
   });
 });

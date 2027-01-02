@@ -45,7 +45,7 @@ export function afterFiling(
   const isLess = since.sold < 0 || since.tax < 0;
   return {
     title: `After you filed ${period(p.from, p.until)}, ${sold} ${isLess ? "fell away" : "more came in"}`,
-    text: `The form that you sent does not know it: its tax would be ${tax} ${isLess ? "less" : "more"}. Ask your accountant how to tell the state.`,
+    text: `The form that you sent does not know it: its tax would be ${since.tax === 0 ? "the same" : `${tax} ${isLess ? "less" : "more"}`}. Ask your accountant how to tell the state.`,
   };
 }
 

@@ -24,6 +24,7 @@ import {
   type SalesTaxSheet,
   salesTaxDueOn,
   salesTaxSheet,
+  taxIn,
   usualFiling,
   wholesaleForTax,
 } from "../../business/tax";
@@ -189,6 +190,25 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
   const usual = once(() => usualWeek(book));
 
   const every: FilesEvery = desk.setting.salesTaxEvery ?? guessEvery(book, shop);
+  /** The newest first. Each has its own two days, because a state can change how often a shop files. */
+  const filings = desk.filings.filter((f) => f.filedOn !== null);
+  /** What of this period is in no return yet. Null: nothing. */
+  const openPart = (p: Period): Period | null => {
+    let from = p.from;
+    for (;;) {
+      const filed = filings.find((f) => f.from <= from && f.until >= from);
+      if (!filed) return { from, until: p.until };
+      if (filed.until >= p.until) return null;
+      from = addDays(filed.until, 1);
+    }
+  };
+  /** The return that begins on this day: the one that was filed, or what is open of its period. */
+  const returnFrom = (from: PlainDate): Period => {
+    const filed = filings.find((f) => f.from === from);
+    if (filed) return { from, until: filed.until };
+    const period = periodOf(every, from);
+    return openPart(period)?.from === from ? { from, until: period.until } : period;
+  };
 
   /** The return for one period: from what was sold, month by month, with the rate that each month had. */
   const taxFor = async (period: Period): Promise<SalesTaxNow | null> => {
@@ -242,17 +262,18 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
         generalRateBps: taxRateOn(shop.taxRates, place, "general", last) ?? 0,
       };
     });
-    const filed = desk.filings.find((f) => f.from === period.from && f.filedOn !== null) ?? null;
+    const filed = filings.find((f) => f.from === period.from && f.until === period.until) ?? null;
     const dueOn = salesTaxDueOn(period.until, rules);
     const live = salesTaxSheet(parts, rules, (filed?.filedOn ?? today) > dueOn);
     // What was filed stays as it was that day, whatever is typed later.
     const sheet = { ...live, ...(filed?.sheet as Partial<SalesTaxSheet> | undefined) };
-    const taxOf = (s: SalesTaxSheet) => s.generalTax + s.groceriesTax;
+    // Without the tax, whoever it was sold to: a café that leaves the list later is no sale that came in.
+    const soldIn = (s: SalesTaxSheet) => s.tookIn - taxIn(s);
     // Pages know two years of sales (`FarBack`), and the rates since we looked them up. What is older is not missing, it is only not here.
     const isKnown =
       period.from >= addMonths(today, -24) &&
       taxRateOn(shop.taxRates, place, "groceries", lastOfMonth(monthOf(period.from))) !== null;
-    const since = { sold: cents(live.taxed - sheet.taxed), tax: cents(taxOf(live) - taxOf(sheet)) };
+    const since = { sold: cents(soldIn(live) - soldIn(sheet)), tax: cents(taxIn(live) - taxIn(sheet)) };
     return {
       ...period,
       every,
@@ -271,7 +292,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
             on: filed.filedOn,
             paid: filed.paid,
             confirmation: filed.confirmation,
-            since: isKnown && (since.sold !== 0 || since.tax !== 0) ? since : null,
+            since: isKnown && since.sold !== 0 ? since : null,
           }
         : null,
     };
@@ -313,24 +334,25 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
   const salesTax = once(async (): Promise<SalesTaxNow | null> => {
     if (!shop.tax) return null;
     const first = book.firstWeek;
-    const isOpen = (p: Period) => !desk.filings.some((f) => f.from === p.from && f.filedOn !== null);
     /** They sold here, and have our part of the tax from us. */
     const soldHere = async (p: Period) =>
       (await tx.numbers.paidHere(shopId, p.from, p.until)).some((x) => x.filedBy === "roastery");
-    let period = periodBefore(every, periodOf(every, today));
+    const period = periodBefore(every, periodOf(every, today));
     // Never before the shop told us or sold anything: those returns it filed without us.
     if ((first === null || period.until < first) && !(await soldHere(period)))
       return taxFor(periodOf(every, today));
+    let waits = openPart(period);
     for (
       let p = periodBefore(every, period);
       // One that is long over and was never marked is not a surprise for today.
-      isOpen(p) && daysBetween(p.until, today) <= 200;
+      daysBetween(p.until, today) <= 200;
       p = periodBefore(every, p)
     ) {
-      if ((first === null || p.from < first) && !(await soldHere(p))) break;
-      period = p;
+      const open = openPart(p);
+      if (!open || ((first === null || p.from < first) && !(await soldHere(p)))) break;
+      waits = open;
     }
-    return taxFor(period);
+    return taxFor(waits ?? returnFrom(filings[0]?.from ?? period.from));
   });
 
   const holidays = shop.tax?.rules.holidays ?? [];
@@ -553,6 +575,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
     orders,
     usual,
     taxFor,
+    returnFrom,
     salesTax,
     taxParts,
     incomeTax,

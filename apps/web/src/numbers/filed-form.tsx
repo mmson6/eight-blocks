@@ -16,6 +16,7 @@ export function FiledForm({
   today,
   from,
   until,
+  dueOn,
   toPay,
   filed,
   next,
@@ -25,7 +26,9 @@ export function FiledForm({
   readonly today: string;
   readonly from: string;
   readonly until: string;
-  readonly toPay: number;
+  readonly dueOn: string;
+  /** By the day on which it was filed. */
+  readonly toPay: { readonly onTime: number; readonly late: number };
   readonly filed: {
     readonly on: string;
     readonly paid: number | null;
@@ -36,7 +39,9 @@ export function FiledForm({
 }) {
   const router = useRouter();
   const [on, setOn] = useState(filed?.on ?? today);
-  const [paid, setPaid] = useState(filed ? inField(filed.paid) : inField(toPay));
+  /** Null: what the sheet says for this day. */
+  const [typed, setTyped] = useState(filed ? inField(filed.paid) : null);
+  const paid = typed ?? inField(on <= dueOn ? toPay.onTime : toPay.late);
   const [number, setNumber] = useState(filed?.confirmation ?? "");
   const [tried, setTried] = useState(false);
   const { busy, wrong, run } = useCall();
@@ -83,7 +88,7 @@ export function FiledForm({
             label="Paid"
             inputMode="decimal"
             value={paid}
-            onChange={(e) => setPaid(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
             wrong={tried ? wrongs.paid : null}
           />
         </Grid>
