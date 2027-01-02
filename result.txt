@@ -1,0 +1,27 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+brew.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+again  brew.yaml (21 s)
+Running on phone
+ > Flow brew
+Run parts/begin.yaml...
+  Run pretend.js... COMPLETED
+  Launch app "market.eightblocks.app.test" with clear state and clear keychain...
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/brew/.maestro/tests/2027-01-02_055026
+
+
+brew.yaml: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+ok     brew.yaml (67 s)
+buy.yaml: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+ok     buy.yaml (72 s)
+first.yaml: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+ok     first.yaml (40 s)
+pictures.yaml: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+ok     pictures.yaml (96 s)
+pick-up.yaml: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+ok     pick-up.yaml (64 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-18 tcp:3000 tcp:3000
+The widgets have: __expo_widgets_AtHome_initial_props, __expo_widgets_NextRoast_props, __expo_widgets_AtHome_props, __expo_widgets_NextPickup_props, __expo_widgets_NextRoast_initial_props, __expo_widgets_NextPickup_initial_props
+The menu behind the icon has: Scan a bag, Search, My pickup, New conversation, Compose, New contact, Scan, Upload, Work, Home, Add contact, New tab, New event, Images, Battery, Wi‑Fi
+Lines in the log of the app: 1
