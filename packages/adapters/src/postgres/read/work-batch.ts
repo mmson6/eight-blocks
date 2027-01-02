@@ -16,7 +16,7 @@ export function batchPages(deps: WorkPageDeps) {
         const extra = await trx
           .selectFrom("roast_extra_line as x")
           .innerJoin("roast as r", "r.id", "x.roast_id")
-          .select(["x.product_id", "x.place", "x.grams", "r.roast_on", "r.roasted_at"])
+          .select(["x.product_id", "x.place", "x.grams", "x.roasted_on"])
           .where("r.roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {
@@ -92,8 +92,7 @@ export function batchPages(deps: WorkPageDeps) {
             .execute();
           for (const l of wholesale) if (l.product_id && l.day) add(l.product_id, l.day, l.bags);
           // Bags for their website or a market count, too, when nobody bought that coffee here.
-          for (const x of extra)
-            if (x.roasted_at && x.grams > 0 && x.roast_on >= from) add(x.product_id, x.roast_on, 0);
+          for (const x of extra) if (x.roasted_on && x.roasted_on >= from) add(x.product_id, x.roasted_on, 0);
           for (const c of menu) {
             for (const s of c.sizes)
               if (s.shelf) for (const id of coffeesOf(c.id)) add(id, s.shelf.roastedOn, s.shelf.bags);
@@ -123,7 +122,8 @@ export function batchPages(deps: WorkPageDeps) {
           const theirs = (place: string) =>
             extra
               .filter(
-                (x) => x.product_id === pick?.product && x.roast_on === pick?.roastedOn && x.place === place,
+                (x) =>
+                  x.product_id === pick?.product && x.roasted_on === pick?.roastedOn && x.place === place,
               )
               .reduce((n, x) => n + x.grams, 0);
           return {

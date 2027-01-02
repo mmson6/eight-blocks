@@ -45,6 +45,7 @@ import {
   weighBatch,
   whoAmI,
   whoIsOnShift,
+  writeToCustomer,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -302,6 +303,59 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       "Jamie says that Guji Hambela has arrived",
       "Jamie says that Kenya Nyeri has arrived",
     ]);
+  });
+
+  it("words to a customer with the same key arrive once: the phone sends them by itself, and then the app", async () => {
+    const [{ number = "" } = {}] = await orders();
+    const ana = await stage.team("ana");
+    const line = { params: { ...params, number }, body: { body: "Your bag is ready early." } };
+    for (let n = 0; n < 2; n++) await ana.call(writeToCustomer, line, "the-key-of-these-words");
+    expect((await ana.call(getShopOrder, { params: { ...params, number } })).talk).toHaveLength(1);
+  });
+
+  it("an undo that waited for hours takes back what its own step did, and nothing that somebody else did", async () => {
+    const [{ number = "" } = {}] = await orders();
+    const gone = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }],
+    });
+    for (const n of [number, gone.number]) await stage.given.until({ number: n, status: "ready" });
+    await orders();
+    await stage.given.clock({ to: "2027-04-27T12:30:00-05:00" });
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const on = "2027-04-27";
+    const { id, coffees } = await roast(jamie, on);
+    const [first, second] = coffees.map((c) => c.id);
+    const give = (n: string) => ({
+      what: "hand_over" as const,
+      numbers: [n],
+      proof: "name" as const,
+      code: null,
+      idSeen: false,
+    });
+    // While the tablet had no signal, Ana gave Dana her bag and said that one coffee is roasted.
+    await send(
+      ana,
+      tap(give(gone.number), 0),
+      tap({ what: "roasted", roast: id, products: [second ?? ""], on }, 0),
+    );
+    await stage.given.clock({ to: "2027-04-27T14:00:00-05:00" });
+    const ago = 7200;
+    const said = await send(
+      jamie,
+      tap(give(number), ago),
+      tap({ what: "undo_hand_over", number }, ago - 120),
+      tap(give(gone.number), ago),
+      tap({ what: "undo_hand_over", number: gone.number }, ago - 120),
+      tap({ what: "roasted", roast: id, products: [first ?? ""], on }, ago),
+      tap({ what: "undo_roasted", roast: id }, ago - 120),
+    );
+    expect(said.map(([state]) => state)).toEqual(["done", "done", "done", "done", "no", "done"]);
+    const state = async (n: string) =>
+      (await jamie.call(getShopOrder, { params: { ...params, number: n } })).state.is;
+    expect([await state(number), await state(gone.number)]).toEqual(["ready", "with_them"]);
+    expect((await roast(jamie, on)).coffees.map((c) => c.roasted)).toEqual([false, true]);
   });
 
   it("counts taps that have waited, each of them once", async () => {

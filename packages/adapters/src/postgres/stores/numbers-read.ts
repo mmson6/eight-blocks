@@ -85,19 +85,22 @@ export function readNumbers(trx: Scoped, who: Who, now: () => Date) {
         month: string;
         filed_by: "roastery" | "eightblocks";
         coffee: number;
+        postage: number;
         tax: number;
       }>`
-        select month, filed_by, sum(coffee) as coffee, sum(tax) as tax from (
-          select to_char(a.ordered_on, 'YYYY-MM') as month, a.tax_filed_by as filed_by, a.subtotal_cents as coffee, a.tax_cents as tax
+        select month, filed_by, sum(coffee) as coffee, sum(postage) as postage, sum(tax) as tax from (
+          select to_char(a.ordered_on, 'YYYY-MM') as month, a.tax_filed_by as filed_by, a.subtotal_cents as coffee,
+                 a.taxed_postage_cents as postage, a.tax_cents as tax
           from app_order_amounts(${shopId}, ${from}, ${until}, 'paid') a
           union all
-          select to_char(f.on_day, 'YYYY-MM'), f.tax_filed_by, -f.coffee_cents, -f.tax_cents
+          select to_char(f.on_day, 'YYYY-MM'), f.tax_filed_by, -f.coffee_cents, -f.taxed_postage_cents, -f.tax_cents
           from app_order_refunds(${shopId}, ${from}, ${until}, 'paid') f
         ) x group by 1, 2 order by 1`.execute(trx);
       return rows.map((r) => ({
         month: r.month,
         filedBy: r.filed_by,
         coffee: cents(r.coffee),
+        taxedPostage: cents(r.postage),
         tax: cents(r.tax),
       }));
     },
@@ -146,7 +149,7 @@ export function readNumbers(trx: Scoped, who: Who, now: () => Date) {
           cross join lateral (
             select v.product_id::text as coffee, coalesce(i.grams, v.grams, 0) as grams where i.made_of is null
             union all
-            select m ->> 'productId', (m ->> 'grams')::int from jsonb_array_elements(coalesce(i.made_of, '[]')) m
+            select m ->> 'product_id', (m ->> 'grams')::int from jsonb_array_elements(coalesce(i.made_of, '[]')) m
           ) part
           where i.roast_id = any (${ids}::uuid[]) and o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test
           group by 1, 2`.execute(trx);
@@ -156,9 +159,10 @@ export function readNumbers(trx: Scoped, who: Who, now: () => Date) {
           .where("roast_id", "in", ids)
           .execute();
         const { rows: business } = await sql<{ roast_id: string; coffee: string; grams: number }>`
-          select o.roast_id, l.product_id::text as coffee, sum(l.bags * l.grams) as grams
+          select coalesce(l.made_in, o.roast_id) as roast_id, l.product_id::text as coffee, sum(l.bags * l.grams) as grams
           from wholesale_order_line l join wholesale_order o on o.id = l.order_id
-          where o.roast_id = any (${ids}::uuid[]) and o.status in ('placed', 'out') and l.product_id is not null
+          where (o.roast_id = any (${ids}::uuid[]) or l.made_in = any (${ids}::uuid[])) and o.status in ('placed', 'out')
+            and l.product_id is not null
           group by 1, 2`.execute(trx);
         const days = await trx
           .selectFrom("product_roast_day as d")

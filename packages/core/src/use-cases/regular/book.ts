@@ -1,4 +1,4 @@
-import type { EachTime, EveryWeeks } from "../../regular/rhythm";
+import type { EachTime, EveryWeeks, NotSo } from "../../regular/rhythm";
 import type { PlainDate } from "../../shared/plain-date";
 import type { RegularTerms } from "../tx";
 
@@ -23,12 +23,14 @@ export interface RegularOrder {
   readonly anchor: PlainDate;
   /** The price they said yes to. */
   readonly agreed: EachTime;
+  /** A higher one that we have said. It counts for the turns after this day of the rhythm, whatever happens to that one until it is charged. */
+  readonly next: (EachTime & { readonly after: PlainDate }) | null;
   readonly status: "active" | "paused" | "stopped";
   readonly paused: { readonly because: PausedBecause; readonly until: PlainDate | null } | null;
   readonly startedAt: Date;
 }
-/** `way_gone`: the shop does not ship anymore, or nobody can pick up there. */
-export type PausedBecause = "customer" | "card" | "coffee_gone" | "way_gone";
+/** `NotSo`: what they had chosen is not possible anymore, so they choose anew. */
+export type PausedBecause = "customer" | "card" | "coffee_gone" | NotSo;
 export type StoppedBecause = "customer" | "us" | "shop_left" | "coffee_gone";
 
 export type SkippedBecause =
@@ -60,7 +62,7 @@ export interface Turn {
   readonly round: number;
 }
 
-export interface NewRegular extends Omit<RegularOrder, "id" | "status" | "paused" | "startedAt"> {
+export interface NewRegular extends Omit<RegularOrder, "id" | "next" | "status" | "paused" | "startedAt"> {
   /** The words on the page when they pressed the button, and the numbers in them. */
   readonly terms: RegularTerms;
   readonly at: Date;
@@ -79,6 +81,7 @@ export interface RegularChange
       | "card"
       | "anchor"
       | "agreed"
+      | "next"
     >
   > {
   /** They said yes to something else. What they had said yes to before stays in the record. */

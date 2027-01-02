@@ -106,7 +106,12 @@ function ChangeToCheck({ change: c, clock }: { readonly change: Of<"changes">; r
         await askApi(decidePageChange, { params: { id: c.id }, body: { yes: true } });
         router.refresh();
       },
-      (error) => (error.code === "changed_meanwhile" ? SETTLED : null),
+      (error) =>
+        error.details.why === "tax_rate"
+          ? "Nobody has looked up the sales tax of this town yet. Add the town first."
+          : error.code === "changed_meanwhile"
+            ? SETTLED
+            : null,
     );
   return (
     <Note kind="look" title={w.pageChangeTitle(c.field, c.isLive)} live={false}>

@@ -203,7 +203,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     await run(sql`insert into trouble (what, at) values ('Stripe', '2027-04-15T14:18:00Z')`);
     await run(sql`
       insert into outbox (kind, payload, attempts, available_at, created_at)
-      values ('refund', '{"about":{"refundId":"x"}}', 6, '2027-04-15T14:00:00Z', '2027-04-14T14:00:00Z')`);
+      values ('label_back', '{"about":{"ref":"x"}}', 6, '2027-04-15T14:00:00Z', '2027-04-14T14:00:00Z')`);
     await run(sql`update job set failures = 4 where name = 'close_roasts'`);
     await run(sql`update job set due_at = '2027-04-16T14:00:00Z' where name = 'close_roasts'`);
     await stage.given.clock({ to: "2027-04-15T14:23:00Z" });

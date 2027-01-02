@@ -7,10 +7,9 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { oneByOne } from "../one-by-one";
 import type { By, CheckoutRecord, OrderRecord, Tx } from "../tx";
-import { lookLater } from "./address-later";
-import { plainAddress, refuseUnclear } from "./customer";
+import { refuseUnclear, toAnotherDoor } from "./customer";
 import { may } from "./may";
-import { endWithMoneyBack } from "./money-back";
+import { endWithMoneyBack, isWithTheBank } from "./money-back";
 import { moveBags, offersFor } from "./moving";
 
 // Coffee for somebody else (Web 12.9, 12.12; docs/FLOWS.md, situation 38). The giver is the customer: they pay, they get the news,
@@ -144,6 +143,8 @@ export async function giftWaits(tx: Tx, order: OrderRecord, now: Date): Promise<
 }
 
 async function endUnanswered(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  // The roast closes all the same. What becomes of the money, the giver's bank says.
+  if (await isWithTheBank(tx, order)) return;
   await endWithMoneyBack(tx, order, {
     action: "cancel",
     actor: "us",
@@ -161,7 +162,11 @@ export const nameForShop = (o: Pick<OrderRecord, "gift" | "pickupName" | "counte
   o.gift?.to || (o.pickupName ? o.counterName : o.shipTo?.recipient) || o.counterName;
 
 /** What the giver sees of the address. A street that the friend typed was for the box only. */
-export const addressForGiver = (o: Pick<OrderRecord, "gift" | "shipTo">): Address | null =>
+export const addressForGiver = (
+  o: Pick<OrderRecord, "shipTo"> & {
+    readonly gift: Pick<NonNullable<OrderRecord["gift"]>, "answeredBy"> | null;
+  },
+): Address | null =>
   o.shipTo && o.gift?.answeredBy === "friend"
     ? { ...o.shipTo, street: "", unit: null, postalCode: "" }
     : o.shipTo;
@@ -197,10 +202,7 @@ export function makeGifts({
     async answer(token: string, wish: GiftAnswer): Promise<void> {
       const name = words(wish.name);
       if (name === "" || name.length > LONGEST_NAME) throw new Refused("invalid_request", { field: "name" });
-      const { shop } = await unit.run(SYSTEM, (tx) => behind(tx, token));
-      const region = wish.address.region.toUpperCase();
-      if (!shop.market.shipsTo.includes(region))
-        throw new Refused("does_not_ship_there", { region, shipsTo: shop.market.shipsTo });
+      await unit.look(SYSTEM, (tx) => behind(tx, token));
       const nobodyLooked = await refuseUnclear(labels, wish.address);
 
       await unit.run(SYSTEM, async (tx) => {
@@ -220,19 +222,17 @@ export function makeGifts({
           if (item.grind !== wish.grind) await tx.orders.changeItem(item.id, { grind: wish.grind });
         }
         const isFirst = order.waitsForAddress === true;
+        const address = { ...wish.address, recipient: name };
+        const door = await toAnotherDoor(tx, order, address, { nobodyLooked, by: system, now });
         await tx.orders.step(order, {
           to,
           event: "changed",
           at: now,
           by: system,
           note: isFirst ? "gift_answered" : "gift_changed",
-          change: {
-            shipTo: { ...plainAddress(wish.address), region, recipient: name },
-            waitsForAddress: false,
-          },
+          change: door,
         });
         await tx.gifts.answered(order.id, { by: "friend", to: name, at: now });
-        if (nobodyLooked) await lookLater(tx, { orderId: order.id }, now);
         if (isFirst)
           await tx.outbox.add({
             kind: "email",

@@ -1,5 +1,6 @@
 import {
   askForCopy,
+  cancelRoast,
   deleteAccount,
   getCash,
   getOurDay,
@@ -20,6 +21,7 @@ import {
   lookAtCompanyInvite,
   lookAtLeaving,
   markRoasted,
+  moveRoast,
   openCopy,
   payBusinessBill,
   placeBusinessOrder,
@@ -31,6 +33,7 @@ import {
   sortRoast,
   stopBatch,
   typeWholesaleOrder,
+  undoRoasted,
   type WaitingTap,
   wholesaleWentOut,
 } from "@eightblocks/contracts";
@@ -287,6 +290,109 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
         businessesCents: gets,
         otherCents: 0,
       });
+    });
+  });
+
+  describe("a roast that changes", () => {
+    const TUE = "2027-04-20";
+    const plan = (b: Browser, on: string) => b.call(getRoast, { params: { ...shop, on } });
+    /** Ten pounds of Guji for a café in Tuesday's roast, and a Rwanda for Lee. */
+    const tuesday = async () => {
+      const id = await office();
+      const rowId = await stage.given.row({ coffee: "Ethiopia Guji Hambela" });
+      const ana = await stage.team("ana");
+      await ana.call(typeWholesaleOrder, {
+        params: { ...shop, id },
+        body: { lines: [{ rowId, bags: 2 }] },
+      });
+      const lines = [{ coffee: "blue-door/rwanda-nyamasheke" }];
+      await stage.given.order({ email: "lee@example.com", name: "Lee Park", lines });
+      const roast = await plan(ana, TUE);
+      const guji = roast.coffees.find((c) => c.name.includes("Guji"))?.id ?? "";
+      return { ana, guji, params: { ...shop, id: roast.id } };
+    };
+    const moved = async () =>
+      (await stage.given.mails({ to: SAM })).filter((m) => m.template === "business_moved");
+    type Call = Awaited<ReturnType<typeof tuesday>>;
+    const some = ({ ana, guji, params }: Call, to: "later_today" | "next_roast") =>
+      ana.call(markRoasted, { params, body: { products: [guji], others: { to, reason: "bad_batch" } } });
+
+    it.each<[string, (c: Call) => Promise<unknown>]>([
+      ["goes into the next one", (c) => some(c, "next_roast")],
+      [
+        "is roasted tomorrow",
+        async (c) => {
+          await some(c, "later_today");
+          await c.ana.call(moveRoast, { params: c.params, body: { on: "2027-04-21", reason: "repair" } });
+        },
+      ],
+      [
+        "is called off",
+        async (c) => {
+          await some(c, "later_today");
+          await c.ana.call(cancelRoast, { params: c.params, body: { reason: "repair" } });
+        },
+      ],
+    ])("one coffee is roasted, and the rest %s: a café with that one gets it on its day", async (_, rest) => {
+      const call = await tuesday();
+      await at(`${TUE}T20:00:00Z`);
+      await rest(call);
+      await stage.given.clock({ minutes: 11 });
+      expect(await moved()).toEqual([]);
+      expect(await plan(call.ana, TUE)).toMatchObject({ state: { is: "roasted" }, businessGrams: 2 * BAG });
+      expect((await stage.given.mails({ to: "lee@example.com" })).at(0)?.template).toMatch(
+        /roast_moved|cannot_make/,
+      );
+    });
+
+    it("one coffee is only for the shop itself, and somebody ticks it: it stays with its day", async () => {
+      const { ana, guji, params } = await tuesday();
+      // No café wants it this week.
+      await sql`update wholesale_order set status = 'cancelled', ended_at = now(), ended_by = 'company'`.execute(
+        stage.world.db,
+      );
+      await ana.call(setExtra, { params, body: { product: guji, website: 4 * BAG } });
+      await at(`${TUE}T20:00:00Z`);
+      // The page of a bad batch finds it once it is roasted. What is only planned is no batch, or an owner in a hurry would stop that one.
+      const bad = async () =>
+        (await ana.call(lookAtBatch, { params: shop, query: { product: guji } })).chosen;
+      expect((await bad())?.roastedOn).not.toBe(TUE);
+      await some({ ana, guji, params }, "next_roast");
+      const own = async (on: string) =>
+        (await plan(ana, on)).coffees.find((c) => c.id === guji)?.extra.website;
+      expect(await own(TUE)).toBe(4 * BAG);
+      expect(await own("2027-04-22")).toBeUndefined();
+      expect(await bad()).toMatchObject({ roastedOn: TUE, website: 4 * BAG });
+    });
+
+    it("a café has two coffees, and one is roasted: that one is in no other plan, and can be taken back", async () => {
+      const { ana, guji, params } = await tuesday();
+      const other = (await plan(ana, TUE)).coffees.find((c) => c.id !== guji)?.id ?? "";
+      const added = await rows(sql<{ id: string }>`
+        insert into wholesale_order_line (order_id, coffee_id, product_id, name, bags, grams, price_cents)
+        select o.id, c.id, c.product_id, 'Honduras Marcala', 1, ${BAG}, 6000 from wholesale_order o, wholesale_coffee c
+        join product p on p.id = c.product_id where p.slug = 'honduras-marcala' returning id::text`);
+      expect([added.length, other]).toEqual([1, expect.any(String)]);
+      await at(`${TUE}T20:00:00Z`);
+      await some({ ana, guji, params }, "next_roast");
+      const grams = async (on: string) =>
+        (await plan(ana, on)).coffees.map((c) => [c.name.split(" ")[0], c.businessGrams, c.roasted]);
+      const thursday = await grams("2027-04-22");
+      expect(thursday).toContainEqual(["Honduras", BAG, false]);
+      expect(thursday.find(([name]) => name === "Ethiopia")).toBeUndefined();
+      expect(await grams(TUE)).toEqual([["Ethiopia", 2 * BAG, true]]);
+      await ana.call(undoRoasted, { params });
+      expect(await grams("2027-04-22")).toContainEqual(["Ethiopia", 2 * BAG, false]);
+    });
+
+    it("one that moves onto another takes the bags of cafés and those of the shop itself along", async () => {
+      const { ana, guji, params } = await tuesday();
+      await ana.call(setExtra, { params, body: { product: guji, website: 4 * BAG } });
+      await ana.call(moveRoast, { params, body: { on: "2027-04-22", reason: "repair" } });
+      await stage.given.clock({ minutes: 11 });
+      const there = (await plan(ana, "2027-04-22")).coffees.find((c) => c.id === guji);
+      expect(there).toMatchObject({ businessGrams: 2 * BAG, extra: { website: 4 * BAG } });
+      expect((await moved()).map((m) => m.subject)).toEqual(["Your coffee from Blue Door comes Fri, Apr 23"]);
     });
   });
 

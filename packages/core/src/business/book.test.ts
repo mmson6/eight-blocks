@@ -141,6 +141,8 @@ describe("what is missing", () => {
       smallShop({ sold: [sold("2027-02-24", 5)], covered: [covered("counter", "2027-02-22")], typed: zeros }),
     );
     expect(book.week(day("2027-04-05")).missing).toEqual([]);
+    // The form for the state asks for every day, also from before they told us anything.
+    expect(book.unknownDays("counter", day("2027-02-20"), TODAY)).toEqual(["2027-02-20", "2027-02-21"]);
   });
 
   it("does not ask about a place where nothing was ever sold", () => {

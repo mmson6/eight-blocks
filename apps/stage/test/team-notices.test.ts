@@ -85,7 +85,10 @@ describe.skipIf(!adminUrl)("what the phones of a team show", () => {
       body: { body: "Is drip all right?" },
     });
     await stage.settle();
-    await browser.call(writeAboutOrder, { params: { number }, body: { body: "Drip is fine!" } });
+    await browser.call(writeAboutOrder, {
+      params: { number },
+      body: { body: "Drip is fine!", with: "shop" },
+    });
     await stage.settle();
     expect(ana.shows().at(-1)?.[0]).toBe("Dana wrote back");
     expect(JSON.stringify(ana.shows())).not.toContain("Drip is fine");

@@ -10,31 +10,7 @@ import { isOwnTest } from "../sample/shop";
 import type { Tx } from "../tx";
 import type { OrderDeps } from "./customer";
 
-// Small things around an order: a friend picks it up, one question a week later, looking for an order by email.
-
-const MOST_FRIENDS = 5;
-
-/** Web 3.6: "Send to a friend". They get the code, the place and the hours, and nothing about the money. */
-export const makeSendToFriend =
-  ({ unit, clock }: OrderDeps) =>
-  (who: Who, number: string, email: string): Promise<void> =>
-    unit.run(who, async (tx) => {
-      const order = await tx.orders.get({ number });
-      const waits = ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status);
-      if (order.fulfillment !== "pickup" || !waits) throw new Refused("too_late", { status: order.status });
-      const to = email.trim().toLowerCase();
-      for (let n = 1; n <= MOST_FRIENDS; n++) {
-        if (await tx.once(`friend:${order.id}:${n}`)) {
-          await tx.outbox.add({
-            kind: "email",
-            email: "friend_picks_up",
-            about: { orderId: order.id, to, at: clock.now().toISOString() },
-          });
-          return;
-        }
-      }
-      throw new Refused("too_often");
-    });
+// Small things around an order: one question a week later, looking for an order by email.
 
 export type NotAgainBecause = "too_sour" | "too_bitter" | "too_dark" | "too_light" | "tasted_old";
 

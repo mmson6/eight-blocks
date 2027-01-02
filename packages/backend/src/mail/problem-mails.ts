@@ -88,6 +88,8 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return `USPS sent your ${friend ? `gift for ${friend}` : "box"} back by mistake.`;
     case "postage":
       return `${o.shop} called this roast back, so the box does not go out again. This is the postage that you had paid for it.`;
+    case "came_after_all":
+      return `USPS brought your ${friend ? `gift to ${friend}` : "box to your door"} after all, so it does not go out again. This is the postage that you had paid for it.`;
     case "wrong_address":
       return `USPS could not deliver your ${friend ? `gift for ${friend}` : "box"} to that address. This is the money for the coffee. The postage is used up.`;
     case "late":
@@ -359,7 +361,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .executeTakeFirst();
   const mine = await trx
     .selectFrom("batch_stop_order")
-    .select(["choice", "read_at", "bags"])
+    .select(["choice", "chosen_by", "read_at", "bags", "left_all_the_same"])
     .where("batch_stop_id", "=", about.stopId ?? "")
     .where("order_id", "=", order.id)
     .executeTakeFirst();
@@ -387,10 +389,11 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     signed: s.signed ? w.firstName(s.signed) : order.shop,
     refundCents: money.amount as number,
     chooseBy: s.choose_by,
-    /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. */
+    /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. Money that came because they said nothing is none. */
     isOver:
       s.reopened_at !== null ||
-      (mine.choice !== null && mine.choice !== "settled") ||
+      mine.choice === "other_roast" ||
+      (mine.choice !== null && mine.choice !== "settled" && mine.chosen_by !== "time") ||
       (about.again !== undefined && mine.read_at !== null),
     isFineAgain: s.reopened_at !== null,
     choice: mine.choice,
@@ -399,7 +402,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
       neverLeft(order.state) ||
       stayedThere(
         { ...order, labelAt: await labelledAt(trx, order.id) },
-        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at, leftAllTheSame: mine.left_all_the_same },
       ),
     /** They have got something for every bag of it before. */
     had:
@@ -587,7 +590,8 @@ const talkMail =
     const order = t.order_id ? await oneOrder(context, t.order_id) : null;
     // Somebody without an account and without an order has no page to go on. Their answer to this email reaches us.
     const page = t.user_email ? `${config.webUrl}${paths.talk}` : null;
-    const url = order ? await linkTo(context, order, "/talk") : page;
+    const talk = t.roastery_id ? "talk?with=shop" : "talk";
+    const url = order ? await linkTo(context, order, `/${talk}`) : page;
     const base = {
       to,
       key: `${author}_wrote:${line.id}`,
@@ -614,7 +618,7 @@ const talkMail =
               app: {
                 userId: t.user_id,
                 words: w.notices.answer(order?.number ?? null),
-                opens: order ? `/orders/${order.number}/talk` : "/help/talk",
+                opens: order ? `/orders/${order.number}/${talk}` : "/help/talk",
                 pile: order?.number ?? "talk",
                 productId: null,
                 topic: "orders" as const,

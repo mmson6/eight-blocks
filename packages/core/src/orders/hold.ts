@@ -1,3 +1,4 @@
+import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate, weekday } from "../shared/plain-date";
 
 /** The door is open from then until then, in minutes after midnight. */
@@ -48,6 +49,16 @@ export function windowsOn(shop: Door, day: PlainDate): DoorWindow[] {
         opens: i === 0 ? from : w.opens,
         closes: i === left.length - 1 ? until : w.closes,
       }));
+}
+
+/** The door should have been open at some moment between these two. */
+export function wasOpen(shop: Door & { readonly timeZone: string }, from: Date, until: Date): boolean {
+  const last = localTime(until, shop.timeZone).day;
+  for (let on = localTime(from, shop.timeZone).day; on <= last; on = addDays(on, 1))
+    for (const w of windowsOn(shop, on))
+      if (atLocal(on, w.opens, shop.timeZone) <= until && atLocal(on, w.closes, shop.timeZone) > from)
+        return true;
+  return false;
 }
 
 /**

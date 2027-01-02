@@ -95,7 +95,6 @@ export function accountStore(trx: Scoped): Accounts {
         .executeTakeFirst();
       return c
         ? {
-            id: c.id,
             userId: c.user_id,
             from: c.old_email,
             to: c.new_email,
@@ -105,8 +104,14 @@ export function accountStore(trx: Scoped): Accounts {
           }
         : null;
     },
-    emailChangeUndone: async (id, at) => {
-      await trx.updateTable("email_change").set({ undone_at: at }).where("id", "=", id).execute();
+    emailChangeUndone: async (c, at) => {
+      await trx
+        .updateTable("email_change")
+        .set({ undone_at: at })
+        .where("user_id", "=", c.userId)
+        .where("changed_at", ">=", c.changedAt)
+        .where("undone_at", "is", null)
+        .execute();
     },
 
     moveAddress: async (from, to, hashes) => {
@@ -133,9 +138,10 @@ export function accountStore(trx: Scoped): Accounts {
 
     dropPasskeys: async (userId) => {
       await asSystem(trx, () =>
-        sql`delete from auth_passkey p where p.user_id = ${userId} and not exists (
-              select 1 from our_staff s join auth_user u on lower(u.email) = lower(s.email)
-              where u.id = p.user_id and s.removed_at is null and s.passkey_since is not null)`.execute(trx),
+        sql`delete from auth_passkey p where p.user_id = ${userId}
+              and not exists (select 1 from our_staff s where s.passkey_of = p.user_id and s.removed_at is null)`.execute(
+          trx,
+        ),
       );
     },
     endSessions: async (userId, except) => {

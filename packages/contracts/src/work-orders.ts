@@ -213,7 +213,7 @@ export const ShopOrder = z.object({
     .object({
       id: z.string(),
       told: z.boolean(),
-      choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
+      choice: z.enum(["new_bag", "refund", "settled", "other_roast"]).nullable(),
     })
     .nullable(),
   /** Others with the same first name on the same shelf. */

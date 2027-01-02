@@ -4,6 +4,7 @@ import { cents } from "../shared/money";
 import { addDays, daysBetween, type PlainDate, plainDate } from "../shared/plain-date";
 import { holds } from "../testing/holds";
 import {
+  agreedFor,
   canComeOn,
   daysOfRhythm,
   EVERY_WEEKS,
@@ -125,7 +126,7 @@ describe("canComeOn", () => {
     const two = { day: d("2027-05-01"), closes: friday.closes };
     expect(canComeOn(two, away("2027-04-30"), CHICAGO)).toBe(false);
     expect(canComeOn(two, away("2027-04-30"), CHICAGO, true)).toBe(true);
-    for (const why of ["gone", "way_gone"] as const) {
+    for (const why of ["gone", "way"] as const) {
       expect(canComeOn(friday, { why, backOn: null }, CHICAGO)).toBe(false);
       expect(canComeOn(friday, { why, backOn: null }, CHICAGO, true)).toBe(true);
     }
@@ -216,5 +217,10 @@ describe("priceOfTurn", () => {
       pays: each(2000, 550),
       later: each(2000, 600),
     });
+  });
+  it("counts a higher one that was said for the turns after that letter, and not for the one in it", () => {
+    const r = { agreed: each(2100, 550), next: { ...each(2300, 550), after: d("2027-04-30") } };
+    expect(agreedFor(r, d("2027-04-30"))).toEqual(each(2100, 550));
+    for (const on of [d("2027-05-14"), null]) expect(agreedFor(r, on)).toMatchObject(each(2300, 550));
   });
 });

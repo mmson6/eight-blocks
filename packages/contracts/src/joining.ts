@@ -382,6 +382,8 @@ export const getAgreement = endpoint({
     changes: z.array(z.string()),
     url: z.string(),
     legalName: z.string().nullable(),
+    /** What a new owner of an open shop has to type before they can sign. */
+    missing: z.array(z.enum(["legal_name", "tax_account"])),
     offer: z.object({
       plan: z.string(),
       /** Basis points. */
@@ -390,6 +392,8 @@ export const getAgreement = endpoint({
       repeatBps: z.number(),
       /** An early partner: so many months, and what a first order costs afterwards. */
       months: z.number().nullable(),
+      /** The shop was an early partner before it was theirs, and is one until this day. */
+      until: Day.nullable(),
       laterFirstBps: z.number().nullable(),
       partnerPlaces: z.number(),
     }),
@@ -427,6 +431,8 @@ export const getBank = endpoint({
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({
     ready: z.boolean(),
+    /** Somebody else says that this roastery is theirs. Until that is settled nobody changes the bank. */
+    isDisputed: z.boolean(),
     last4: z.string().nullable(),
     waitingCents: Cents,
     /** Connected by then, it arrives on that Friday. */

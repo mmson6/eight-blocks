@@ -48,7 +48,8 @@ export function RegularForm({
     typed !== null && kind !== "" && !NO_COST.includes(kind)
       ? shopCostsFor([{ name, amountCents: cents(typed), every }], 7)
       : null;
-  const isNewPrice = cost !== null && typed !== null && typed !== cost.cents && nextOn > today;
+  const isNewPrice =
+    cost?.keepsPast === true && typed !== null && (typed !== cost.cents || every !== cost.every);
   const leave = () => {
     router.push(back);
     router.refresh();
@@ -129,7 +130,8 @@ export function RegularForm({
         />
         {isNewPrice ? (
           <Muted>
-            The weeks before {w.monthDay(nextOn)} keep the old amount, so past reviews stay right.
+            {nextOn === "" ? "The weeks before" : `The weeks before ${w.monthDay(nextOn)}`} keep the old
+            amount, so past reviews stay right.
           </Muted>
         ) : null}
         {cost ? (

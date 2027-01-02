@@ -115,8 +115,8 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
            sum(coalesce(a.postage_cents, 0)) as postage
     from app_order_amounts(${shopId}, ${since}, ${until}) a
     group by 1`.execute(trx);
-  const back = await sql<{ on: PlainDate; coffee: string; fees: string }>`
-    select ${bucket(sql`f.on_day`, dailyFrom)} as "on", sum(f.coffee_cents) as coffee,
+  const back = await sql<{ on: PlainDate; coffee: string; fees: string; postage: string }>`
+    select ${bucket(sql`f.on_day`, dailyFrom)} as "on", sum(f.coffee_cents) as coffee, sum(f.postage_on_shop_cents) as postage,
            sum(coalesce(f.fee_back_cents, 0) + coalesce(f.card_fee_back_cents, 0)) as fees
     from app_order_refunds(${shopId}, ${since}, ${until}) f
     group by 1`.execute(trx);
@@ -265,7 +265,7 @@ export async function readFacts(trx: Scoped, { shopId, today, timeZone, far }: F
           on: r.on,
           orders: 0,
           fees: cents(-Number(r.fees)),
-          postage: cents(0),
+          postage: cents(Number(r.postage)),
           refunded: cents(Number(r.coffee)),
         }),
       ),

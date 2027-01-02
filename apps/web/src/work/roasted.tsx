@@ -32,7 +32,24 @@ import { Do } from "./buttons";
 import { SHOP_REASONS, type ShopReason } from "./line-words";
 import { packed, rowKey, waitForAnother } from "./pack-lines";
 
-const TOO_SOON = "This roast is not due yet.";
+/** Pressed after midnight, or on the next morning. The day stands on every bag, so it is asked and never guessed. */
+function useRoastedOn(plan: RoastPlan, today: string) {
+  const [on, setOn] = useState(plan.on);
+  const isLater = plan.on < today;
+  return {
+    isLater,
+    said: isLater ? { on } : {},
+    ask: isLater ? (
+      <Choices
+        name="roasted-on"
+        legend="When was it roasted? This day goes on every bag"
+        value={on}
+        onChange={setOn}
+        options={daysFrom(plan.on, today).map((d) => ({ value: d, title: w.longDay(d) }))}
+      />
+    ) : null,
+  };
+}
 
 export function AllRoasted({
   shop,
@@ -46,10 +63,7 @@ export function AllRoasted({
   readonly open: boolean;
 }) {
   const [open, setOpen] = useState(first);
-  // Pressed after midnight, or on the next morning. The day stands on every bag, so it is asked and never guessed.
-  const isLater = plan.on < today;
-  const days = isLater ? daysFrom(plan.on, today) : [plan.on];
-  const [on, setOn] = useState(plan.on);
+  const { isLater, said, ask } = useRoastedOn(plan, today);
   const later = waitForAnother(plan).size;
   const button = (
     <Do
@@ -57,11 +71,10 @@ export function AllRoasted({
       work={async () => {
         await askApi(markRoasted, {
           params: { shop, id: plan.id },
-          body: { products: null, ...(isLater ? { on } : {}) },
+          body: { products: null, ...said },
         });
         setOpen(false);
       }}
-      words={{ too_late: TOO_SOON }}
     >
       {open ? "Yes, all roasted" : "All roasted"}
     </Do>
@@ -85,15 +98,7 @@ export function AllRoasted({
           ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "is" : "are"} not complete yet, and ${later === 1 ? "hears" : "hear"} of it once the rest is there.`
           : ""}
       </P>
-      {isLater ? (
-        <Choices
-          name="roasted-on"
-          legend="When was it roasted? This day goes on every bag"
-          value={on}
-          onChange={setOn}
-          options={days.map((d) => ({ value: d, title: w.longDay(d) }))}
-        />
-      ) : null}
+      {ask}
       {button}
       <ButtonLink look="second" full to={paths.shop(shop, `roasts/${plan.on}/some`)}>
         Only some of it
@@ -264,7 +269,9 @@ export function OnlySome({
   readonly today: string;
 }) {
   const router = useRouter();
-  const mine = plan.coffees.filter((c) => c.bags > 0 && !c.roasted);
+  const { said, ask } = useRoastedOn(plan, today);
+  // Also what only cafés or the shop itself get: what nobody ticks goes on with the rest.
+  const mine = plan.coffees.filter((c) => !c.roasted);
   const [done, setDone] = useState<readonly string[]>(mine.slice(0, 1).map((c) => c.id));
   const [to, setTo] = useState<"later_today" | "next_roast">("later_today");
   const [reason, setReason] = useState<ShopReason>("bad_batch");
@@ -277,19 +284,17 @@ export function OnlySome({
   };
   const told = ordersOf(done) + (to === "next_roast" ? ordersOf(rest.map((c) => c.id)) : 0);
   const save = () =>
-    run(
-      async () => {
-        await askApi(markRoasted, {
-          params: { shop, id: plan.id },
-          body: {
-            products: [...done],
-            others: rest.length > 0 ? { to, reason, note: note.trim() || null } : null,
-          },
-        });
-        router.push(paths.shop(shop, `roasts/${plan.on}`));
-      },
-      (error) => (error.code === "too_late" ? TOO_SOON : null),
-    );
+    run(async () => {
+      await askApi(markRoasted, {
+        params: { shop, id: plan.id },
+        body: {
+          products: [...done],
+          ...said,
+          others: rest.length > 0 ? { to, reason, note: note.trim() || null } : null,
+        },
+      });
+      router.push(paths.shop(shop, `roasts/${plan.on}`));
+    });
   return (
     <Stack gap={20}>
       <div className="checks checks--lined">
@@ -298,12 +303,13 @@ export function OnlySome({
             key={c.id}
             checked={done.includes(c.id)}
             onChange={() => setDone(done.includes(c.id) ? done.filter((x) => x !== c.id) : [...done, c.id])}
-            sub={`${w.count(c.bags, "bag")}, ${w.count(c.orders, "order")}`}
+            sub={c.bags > 0 ? `${w.count(c.bags, "bag")}, ${w.count(c.orders, "order")}` : w.notForHere(c)}
           >
             {c.name}
           </Check>
         ))}
       </div>
+      {ask}
       {rest.length > 0 && done.length > 0 ? (
         <>
           <Choices

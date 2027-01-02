@@ -7,7 +7,7 @@ import {
   hereState,
   isAtTheCounter,
 } from "../../orders/here";
-import { holdUntil, windowsOn } from "../../orders/hold";
+import { holdUntil, wasOpen } from "../../orders/hold";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
@@ -110,10 +110,7 @@ export interface HereNow {
   readonly together: readonly string[];
 }
 
-export const isOpenNow = (shop: MenuShop, now: Date): boolean => {
-  const { day, minutes } = localTime(now, shop.timeZone);
-  return windowsOn(shop, day).some((w) => minutes >= w.opens && minutes < w.closes);
-};
+export const isOpenNow = (shop: MenuShop, now: Date): boolean => wasOpen(shop, now, now);
 const HOUR = 3_600_000;
 
 export async function hereNow(tx: Tx, order: OrderRecord, now: Date): Promise<HereNow> {

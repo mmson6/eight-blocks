@@ -31,10 +31,13 @@ const LOOK_MS = 200;
 const NO: Readonly<Record<string, string>> = {
   nothing_left: "All of it went back already.",
   was_free: "This was a new bag, and free. The money is at the first order.",
-  with_the_bank: "The customer went to the bank with this payment. Answer the bank, or accept the loss.",
 };
 const says = (error: ApiError) =>
-  typeof error.details.why === "string" ? (NO[error.details.why] ?? null) : null;
+  error.code === "with_the_bank"
+    ? "The customer went to the bank with this payment. Answer the bank, or accept the loss."
+    : typeof error.details.why === "string"
+      ? (NO[error.details.why] ?? null)
+      : null;
 
 /** Money back by hand: how much, why, and who pays which part, before anybody presses the button (Web 10.4). */
 export function RefundButton({ order: o }: { readonly order: PaymentOrder }) {

@@ -262,6 +262,7 @@ export async function readDesk(
       };
     }),
     regular: regular
+      .sort((a, b) => a.created_at.getTime() - b.created_at.getTime() || a.name.localeCompare(b.name))
       .map((r) => ({
         id: r.id,
         name: r.name,
@@ -271,10 +272,8 @@ export async function readDesk(
         nextOn: r.next_on,
         startsOn: r.starts_on,
         endedOn: r.ended_on,
-        at: r.created_at,
-      }))
-      .sort((a, b) => a.at.getTime() - b.at.getTime() || a.name.localeCompare(b.name))
-      .map(({ at: _, ...r }) => r),
+        typedOn: day(r.created_at),
+      })),
     expenses: expenses.map((e) => ({
       id: e.id,
       paidOn: e.paid_on,

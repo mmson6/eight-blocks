@@ -78,7 +78,11 @@ export interface SignInEvents {
    * May they add or remove a passkey in this session? One of us, who has one already, has to prove it first. Otherwise
    * whoever reads a mailbox could make a key of their own.
    */
-  mayChangePasskeys(o: { readonly email: string; readonly isProven: boolean }): Promise<boolean>;
+  mayChangePasskeys(o: {
+    readonly userId: string;
+    readonly email: string;
+    readonly isProven: boolean;
+  }): Promise<boolean>;
   /** `name`: what the page or the app has called this one, like "iPhone". */
   passkeyAdded(o: { readonly userId: string; readonly email: string; readonly name: string }): Promise<void>;
   /** Somebody signed in. A device we do not know gets a mail (Web 5.25). */
@@ -96,6 +100,9 @@ const CHANGES_PASSKEYS = [
 ];
 
 const BUTTON = "/sign-in/button";
+/** What our pages and apps use of the library. It has forty more, for passwords and names of any length, and they stay closed. */
+const OPEN =
+  /^\/(sign-in\/(email-otp|social|button|device)|sign-out|link-social|callback\/\w+|open\/[^/]+|email-otp\/(send-verification-otp|request-email-change|change-email)|passkey\/(generate-register-options|verify-registration|generate-authenticate-options|verify-authentication|list-user-passkeys|delete-passkey))$/;
 
 /**
  * The button in our email to somebody whose shop we typed in. It went to one inbox, so it proves that address as well as a
@@ -215,6 +222,9 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
     user: {
       modelName: "auth_user",
       fields: { emailVerified: "email_verified", ...times },
+      // An account of a company or a school at Apple can name an address that nobody has confirmed. It would open the orders of its owner.
+      validateUserInfo: ({ user, source }) =>
+        source.method === "oauth" && !user.emailVerified ? { error: "email_not_confirmed" } : undefined,
     },
     session: {
       modelName: "auth_session",
@@ -244,11 +254,11 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         refreshTokenExpiresAt: "refresh_token_expires_at",
         ...times,
       },
-      // Google and Apple confirm the address, so it is the same person as the one with the code.
+      // Only a confirmed address comes in (`validateUserInfo`), so it is the same person as the one with the code. No provider is "trusted": with that
+      // word the library would take an address that nobody has confirmed.
       // Whoever is signed in may also connect one with another address ("Connect" in the account).
       accountLinking: {
         enabled: true,
-        trustedProviders: ["google", "apple"],
         allowDifferentEmails: true,
       },
     },
@@ -334,7 +344,8 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         if (CHANGES_PASSKEYS.includes(context.path)) {
           const at = await getSessionFromCtx(context);
           const isProven = Boolean((at?.session as { withPasskeyAt?: unknown } | undefined)?.withPasskeyAt);
-          if (at && !(await events.mayChangePasskeys({ email: at.user.email, isProven })))
+          const who = at && { userId: at.user.id, email: at.user.email };
+          if (who && !(await events.mayChangePasskeys({ ...who, isProven })))
             throw new APIError("FORBIDDEN", { code: "PROVE_IT_FIRST" });
           return;
         }
@@ -389,7 +400,10 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   });
 
   const signIn: SignIn = {
-    handle: (request) => auth.handler(request),
+    handle: async (request) =>
+      OPEN.test(new URL(request.url).pathname.replace(/^\/v1\/auth/, ""))
+        ? auth.handler(request)
+        : Response.json({ code: "NOT_FOUND" }, { status: 404 }),
     async whoIs(headers) {
       const found = await auth.api.getSession({ headers });
       if (!found) return null;

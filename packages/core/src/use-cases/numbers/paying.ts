@@ -1,4 +1,5 @@
 import { ASK_YEARS_FROM, type CostKind, TREATMENT } from "../../business/costs";
+import { taxIn, toPayFor } from "../../business/tax";
 import type { FileStore } from "../../ports/files";
 import { HelperSilent } from "../../ports/helper-silent";
 import type { ReceiptReader } from "../../ports/receipt-reader";
@@ -12,6 +13,7 @@ import type { Member } from "../orders/shop";
 import { receiptMatch } from "./costs";
 import type { BuyerRow, ReceiptWords } from "./desk";
 import type { NumbersDeps, OpenNumbers } from "./open";
+import { beginsOn, changeRegular, type RegularSaid } from "./regular-costs";
 import { changing } from "./typing";
 
 // What the shop paid, its receipts, and the two kinds of tax (Web 17.1 to 17.8).
@@ -35,15 +37,7 @@ export interface ExpenseTyped {
   /** A loan: what of the payment is interest. The rest pays it back and is no cost. */
   readonly interest?: Cents | null;
 }
-export interface RegularTyped {
-  readonly id: string | null;
-  readonly name: string;
-  readonly category: CostKind;
-  readonly amount: Cents;
-  readonly every: "week" | "month" | "quarter" | "year";
-  readonly nextOn: PlainDate;
-  readonly endedOn: PlainDate | null;
-}
+export type RegularTyped = RegularSaid & { readonly id: string | null };
 export const keepUntil = (paidOn: PlainDate): PlainDate => addMonths(paidOn, 12 * KEEP_RECEIPTS_YEARS);
 export const NOTHING_READ: ReceiptWords = {
   paidTo: null,
@@ -157,12 +151,6 @@ export function makeNumbersPaying(deps: PayingDeps) {
       });
       await deps.files.remove([key]);
     },
-    receiptKey: (m: Member, receiptId: string): Promise<string> =>
-      deps.unit.look(
-        { kind: "user", userId: m.userId },
-        async (tx) => (await tx.numbers.receipt(m.shopId, receiptId)).fileKey,
-      ),
-
     /** A payment (Web 17.2). A loan becomes two: the interest is a cost, the rest is not. */
     saveExpense: (m: Member, e: ExpenseTyped): Promise<{ readonly id: string }> =>
       change(m, async (at) => {
@@ -245,29 +233,16 @@ export function makeNumbersPaying(deps: PayingDeps) {
         if (r.nextOn < addMonths(today, -13) || r.nextOn > addMonths(today, 25))
           throw new Refused("invalid_request", { field: "nextOn" });
         await tx.numbers.start(m.shopId, now);
-        // Another rent from June on: the weeks before keep the old one.
-        const isNewPrice =
-          old !== null &&
-          old !== undefined &&
-          old.amount !== r.amount &&
-          r.endedOn === null &&
-          desk.expenses.some((e) => e.regularId === old.id);
-        if (isNewPrice && old && r.nextOn > today) {
-          await tx.numbers.saveRegular(m.shopId, { ...old, endedOn: addDays(r.nextOn, -1) }, now);
-          return {
-            id: await tx.numbers.saveRegular(
-              m.shopId,
-              { ...r, id: null, name: r.name.trim(), startsOn: r.nextOn },
-              now,
-            ),
-          };
-        }
+        const { id: _, ...typed } = r;
+        const said = { ...typed, name: r.name.trim() };
         return {
-          id: await tx.numbers.saveRegular(
-            m.shopId,
-            { ...r, name: r.name.trim(), startsOn: old?.startsOn ?? null },
-            now,
-          ),
+          id: old
+            ? await changeRegular(tx, m.shopId, old, said, { from: r.nextOn, today, now })
+            : await tx.numbers.saveRegular(
+                m.shopId,
+                { ...said, id: null, startsOn: beginsOn(desk.regular, said, today) },
+                now,
+              ),
         };
       }),
     /** Typed by mistake: gone from every week. For one that is over there is its last day. */
@@ -341,10 +316,9 @@ export function makeNumbersPaying(deps: PayingDeps) {
       },
     ): Promise<{ readonly next: PlainDate }> =>
       change(m, async (at) => {
-        const { tx, today, every, desk } = at;
-        const before = periodAfter(every, { from: addDays(o.from, -1), until: addDays(o.from, -1) });
-        const tax = await at.taxFor(before);
-        if (!tax || tax.from !== o.from || tax.until >= today)
+        const { tx, today, every, desk, shop } = at;
+        const tax = await at.taxFor(at.returnFrom(o.from));
+        if (!tax || !shop.tax || tax.from !== o.from || tax.until >= today)
           throw new Refused("invalid_request", { field: "from" });
         if (o.filedOn > today || o.filedOn <= tax.until)
           throw new Refused("invalid_request", { field: "filedOn" });
@@ -356,7 +330,8 @@ export function makeNumbersPaying(deps: PayingDeps) {
           filedOn: o.filedOn,
           paid: o.paid,
           confirmation: o.confirmation?.trim() || null,
-          sheet: old?.sheet ?? { ...tax.sheet },
+          // Whoever filed on the last day and tells us later has filed on time.
+          sheet: { ...tax.sheet, ...toPayFor(taxIn(tax.sheet), shop.tax.rules, o.filedOn > tax.dueOn) },
         });
         // It leaves the bank, and it was never theirs.
         if (o.paid && !old) {

@@ -94,6 +94,9 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         NEVER_CAME.as("never_came"),
         NEW_BAG_IS_OFF.as("new_bag_is_off"),
         NAMED_NEW_TIME.as("named_new_time"),
+        sql<boolean>`exists (select 1 from shipment h where h.order_id = o.id and h.status not in ('returned', 'cancelled'))`.as(
+          "has_label",
+        ),
       ])
       .where("o.id", "in", [...ids])
       .orderBy("o.number")
@@ -161,6 +164,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         statusSince: o.status_since,
         fulfillment: o.fulfillment,
         changeUntil: o.change_until,
+        hasLabel: o.has_label,
         cameBack: o.came_back,
         saidSo: o.said_so,
         neverCame: o.never_came,
@@ -633,6 +637,11 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         await tellLockScreens(trx, theseOrders([orderId]), now());
         await wakeWidgets(trx, theseOrders([orderId]), now());
       }),
+    labelIsOn: (orderId, who) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ label_on: who }).where("id", "=", orderId).execute();
+      }),
+
     keepUntil: (orderId, day) =>
       asSystem(trx, async () => {
         await trx.updateTable("orders").set({ hold_until: day }).where("id", "=", orderId).execute();
@@ -728,6 +737,17 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
           .where("released_at", "is", null)
           .executeTakeFirst();
         return done.numUpdatedRows === 1n;
+      }),
+
+    gotFor: (orderId) =>
+      asSystem(trx, async () => {
+        const t = await trx
+          .selectFrom("order_transfer")
+          .select("amount_cents")
+          .where("order_id", "=", orderId)
+          .where("released_at", "is not", null)
+          .executeTakeFirst();
+        return cents(t?.amount_cents ?? 0);
       }),
 
     takeBackRelease: (orderId) =>

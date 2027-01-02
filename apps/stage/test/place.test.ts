@@ -4,9 +4,12 @@ import {
   addOwnCustomers,
   cancelOrder,
   chooseLinkName,
+  decidePageChange,
   deleteDaysOff,
+  getCoffee,
   getLinks,
   getMachine,
+  getOurListing,
   getPageOfShop,
   getPlace,
   getRoast,
@@ -16,8 +19,10 @@ import {
   listShopCoffees,
   lookAtDaysOff,
   lookAtMove,
+  lookedUpTown,
   markRoasted,
   moveRoast,
+  openShopLink,
   saveMachine,
   savePageOfShop,
   savePlace,
@@ -362,7 +367,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const ana = await team("ana");
     const { geocoder } = stage.outside;
     geocoder.known.set("1200 W 18th St, Chicago, IL 60608", { lat: 41.858, lng: -87.657 });
-    const move = { street: "1200 W 18th St", postalCode: "60608" };
+    const move = { street: "1200 W 18th St", town: "Chicago", postalCode: "60608" };
     expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
     const seen = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
     expect(seen).toMatchObject({
@@ -376,14 +381,34 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     expect(there.area).toMatchObject({ name: "Logan Square" });
     expect(there.at).not.toBeNull();
 
+    // Nobody has looked up what this town takes, and until then a shop there would sell without sales tax.
+    const away = { street: "1 Main St", town: "Peoria", postalCode: "61602" };
+    const mike = await stage.us();
+    const isLive = async () =>
+      (await mike.call(getOurListing, { params: { slug: shop } })).changes.map((c) => c.isLive);
+    // A wish does not hide the move that stands on the page and that nobody has checked, and a move ends the wish.
+    expect(await ana.call(savePlace, { params, body: { ...move, town: "Chcago" } })).toEqual({ waits: true });
+    expect(await isLive()).toEqual([true, false]);
+    expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
+    expect(await isLive()).toEqual([true]);
+    expect(await ana.call(savePlace, { params, body: away })).toEqual({ waits: true });
+    const { changes } = await mike.call(getOurListing, { params: { slug: shop } });
+    const yes = { params: { id: changes.find((c) => !c.isLive)?.id ?? "" }, body: { yes: true } };
+    expect((await mike.ask(decidePageChange, yes)).details).toEqual({ why: "tax_rate" });
+    const source = "https://tax.illinois.gov/rates";
+    const rate = { region: "IL", town: "Peoria", groceries: 100, general: 900, from: "2027-04-15", source };
+    await mike.call(lookedUpTown, { body: rate });
+    await mike.call(decidePageChange, yes);
+    expect(await ana.call(getPlace, { params })).toMatchObject({ town: "Peoria", addressWaits: null });
+
     await stage.world.change("roastery", { slug: shop }, { claimed_at: "2027-04-14T12:00:00Z" });
     expect(await ana.call(savePlace, { params, body: { ...move, note: "Second door." } })).toEqual({
       waits: true,
     });
     expect(await ana.call(getPlace, { params })).toMatchObject({
-      street: "1 Nowhere Ln",
+      street: "1 Main St",
       note: "Second door.",
-      addressWaits: "1200 W 18th St, Chicago, IL 60608",
+      addressWaits: { after: "1200 W 18th St, Chicago, IL 60608", because: "first_week" },
     });
   });
 
@@ -462,6 +487,17 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const choose = async (name: string) =>
       (await theo.ask(chooseLinkName, { params: cedar, body: { name } })).body;
     expect(await choose("whatever")).toEqual({ linkName: "cedarsons" });
+
+    // Whoever comes through it is a customer of the shop, and gets no $3.00 from us. So no page there names them.
+    const lee = stage.browser();
+    const coffee = "ethiopia-guji-hambela";
+    const firstOrder = async () => [
+      (await lee.call(getRoaster, { params, query: {} })).firstOrderCents,
+      (await lee.call(getCoffee, { params: { shop, coffee }, query: {} })).firstOrderCents,
+    ];
+    expect(await firstOrder()).toEqual([300, 300]);
+    await lee.call(openShopLink, { params: { name: "bluedoor" }, body: { how: "link" } });
+    expect(await firstOrder()).toEqual([null, null]);
   });
 
   it("knows the roaster and what each coffee loses in it", async () => {

@@ -60,18 +60,20 @@ export interface PayoutRecord {
   readonly from: PlainDate;
   readonly until: PlainDate;
   readonly tries: number;
+  /** It stands in the shop's account at the payment company already, and only the way to the bank is left. */
+  readonly isTransferred: boolean;
 }
 
 export interface Payouts {
   /** Every shop with a bank, also one that does not sell anymore. */
   shopsToPay(only?: string): Promise<ShopToPay[]>;
   /** At this bank. In the week in which a roastery is sold, the old owner gets one and the new owner another one. */
-  has(shopId: string, kind: PayoutKind, from: PlainDate, accountId: string): Promise<boolean>;
+  has(shopId: string, kind: PayoutKind, until: PlainDate, accountId: string): Promise<boolean>;
   /** Since when it waits to be sent. "gone": it has left. Null: nobody has planned one for this period. */
   waitsSince(
     shopId: string,
     kind: PayoutKind,
-    from: PlainDate,
+    until: PlainDate,
     accountId: string,
   ): Promise<Date | "gone" | null>;
   /** The coffee money of orders that the customers had before this moment, or that ended before anybody had them. */
@@ -91,7 +93,9 @@ export interface Payouts {
   mine(shopId: string, id: string): Promise<PayoutRecord>;
   failedOf(accountId: string): Promise<PayoutRecord[]>;
   /** False: somebody wrote it down already. */
-  sent(id: string, answer: MoneySent & { readonly transferId?: string }, at: Date): Promise<boolean>;
+  transferred(id: string, transferId: string): Promise<boolean>;
+  /** On its way to the bank, with this attempt. False: somebody wrote it down already. */
+  sent(p: PayoutRecord, attempt: number, answer: MoneySent, at: Date): Promise<boolean>;
   /**
    * What became of it. `known`: it says nothing new, or it is about an earlier try. `too_early`: our own answer is not
    * written down yet.
@@ -131,7 +135,7 @@ export const makePlanPayouts =
       const now = localTime(at, shop.timeZone);
       const plan = (kind: PayoutKind, period: PaidPeriod): Promise<number> =>
         unit.run(SYSTEM, async (tx) => {
-          if (await tx.payouts.has(shop.id, kind, period.from, shop.accountId)) return 0;
+          if (await tx.payouts.has(shop.id, kind, period.until, shop.accountId)) return 0;
           const before = atLocal(addDays(period.until, 1), 0, shop.timeZone);
           const lines =
             kind === "sales"
@@ -177,7 +181,7 @@ export const makeTellLatePayouts =
       const week = weekPaidIn(now.day);
       if (now.day !== week.arrives || now.minutes < LATE_FROM || waitsForTheLast(shop, now)) return 0;
       return unit.run(SYSTEM, async (tx) => {
-        const waits = await tx.payouts.waitsSince(shop.id, "sales", week.from, shop.accountId);
+        const waits = await tx.payouts.waitsSince(shop.id, "sales", week.until, shop.accountId);
         if (waits === "gone" || (waits && at.getTime() - waits.getTime() < LEAVING_MS)) return 0;
         const before = atLocal(addDays(week.until, 1), 0, shop.timeZone);
         if (!waits && (await tx.payouts.openSales(shop.id, before)).owed <= 0) return 0;
@@ -212,13 +216,13 @@ export async function payUntilNow(tx: Tx, shopId: string, at: Date): Promise<voi
   const { day } = localTime(at, shop.timeZone);
   // "Until now" takes this very moment in.
   const now = new Date(at.getTime() + 1);
-  const has = (kind: PayoutKind, from: PlainDate) => tx.payouts.has(shopId, kind, from, shop.accountId);
+  const has = (kind: PayoutKind, until: PlainDate) => tx.payouts.has(shopId, kind, until, shop.accountId);
   const pay = async (
     kind: PayoutKind,
     o: { readonly from: PlainDate; readonly until: PlainDate },
     lines: OpenLines,
   ): Promise<void> => {
-    if (lines.owed <= 0 || (await has(kind, o.from))) return;
+    if (lines.owed <= 0 || (await has(kind, o.until))) return;
     const { id } = await tx.payouts.plan({
       shopId,
       accountId: shop.accountId,
@@ -231,7 +235,7 @@ export async function payUntilNow(tx: Tx, shopId: string, at: Date): Promise<voi
   };
   // One payout for each week: if the usual one has gone out, this is the one of the week that runs.
   const week = weekPaidIn(day);
-  const from = (await has("sales", week.from)) ? addDays(week.until, 1) : week.from;
+  const from = (await has("sales", week.until)) ? addDays(week.until, 1) : week.from;
   await pay("sales", { from, until: day }, await tx.payouts.openSales(shopId, now));
   // Each month, or each quarter, has a form of its own.
   const every = shop.filesEvery ?? "month";
@@ -267,14 +271,17 @@ export const makeSendPayout =
     }));
     if (p.status !== "planned") return null;
     if (off) return new Date(clock.now().getTime() + ASK_AGAIN_MS);
-    const answer = await payouts.send(toSend(p, p.tries));
-    await unit.run(SYSTEM, async (tx) => {
-      const at = clock.now();
-      if (!(await tx.payouts.sent(p.id, answer, at))) return;
-      const left = p.kind === "sales" ? payoutSent(p.amount) : taxPayoutSent(p.amount);
-      await tx.books.write(left, { roasteryId: p.shopId, payoutId: p.id, ref: p.id, at });
-      await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id } });
-    });
+    if (!p.isTransferred) {
+      const transferId = await payouts.transfer(toSend(p, p.tries));
+      // Written down at once. The bank can still refuse, and our balance there is smaller all the same.
+      await unit.run(SYSTEM, async (tx) => {
+        if (!(await tx.payouts.transferred(p.id, transferId))) return;
+        const left = p.kind === "sales" ? payoutSent(p.amount) : taxPayoutSent(p.amount);
+        const about = { roasteryId: p.shopId, payoutId: p.id, ref: p.id, at: clock.now() };
+        await tx.books.write(left, about);
+      });
+    }
+    await toTheBank({ unit, clock, payouts }, p, p.tries);
     return null;
   };
 
@@ -310,12 +317,15 @@ export const makeShopAccountNews =
     await oneByOne(failed, (p) => sendAgain(deps, p));
   };
 
-async function sendAgain({ unit, clock, payouts }: Deps, p: PayoutRecord): Promise<void> {
-  const answer = await payouts.sendAgain(toSend(p, p.tries + 1));
+/** The bank sent it back. The money waits in the shop's account, and goes out once more from there. */
+const sendAgain = (deps: Deps, p: PayoutRecord): Promise<void> => toTheBank(deps, p, p.tries + 1);
+
+async function toTheBank({ unit, clock, payouts }: Deps, p: PayoutRecord, attempt: number): Promise<void> {
+  const answer = await payouts.payOut(toSend(p, attempt));
   await unit.run(SYSTEM, async (tx) => {
-    if (await tx.payouts.sent(p.id, answer, clock.now())) {
-      await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id, again: "yes" } });
-    }
+    if (!(await tx.payouts.sent(p, attempt, answer, clock.now()))) return;
+    const again = attempt > p.tries ? { again: "yes" } : {};
+    await tx.outbox.add({ kind: "email", email: "payout_sent", about: { payoutId: p.id, ...again } });
   });
 }
 

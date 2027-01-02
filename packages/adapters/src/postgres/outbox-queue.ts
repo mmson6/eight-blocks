@@ -15,6 +15,10 @@ export interface Waiting {
 /** If a service does not answer, again after so many minutes. Then the message is stuck, and we get an alarm. */
 export const TRY_AGAIN_AFTER_MINUTES = [1, 5, 30, 120, 720] as const;
 
+const TWICE_A_DAY = 720;
+/** Money that somebody is waiting for. It never ends: every twelve hours it is tried again, and the alarm rings each day until it has left. */
+export const MONEY_KINDS = ["payout", "refund"] as const;
+
 /** What becomes an email. It waits while one of us has stopped them (Web 10.22). */
 export const MAIL_KINDS = [
   "email",
@@ -45,7 +49,8 @@ export function makeOutboxQueue(db: Database) {
           update outbox set attempts = attempts + 1, available_at = ${now}::timestamptz + interval '5 minutes'
           where id in (
             select id from outbox
-            where delivered_at is null and available_at <= ${now} and attempts <= ${TRY_AGAIN_AFTER_MINUTES.length}
+            where delivered_at is null and available_at <= ${now}
+              and (attempts <= ${TRY_AGAIN_AFTER_MINUTES.length} or kind = any (${[...MONEY_KINDS]}))
               and (kind <> all (${[...MAIL_KINDS]})
                    or not exists (select 1 from switch where key = 'send_messages' and not enabled))
             order by available_at, id limit ${most} for update skip locked)
@@ -84,7 +89,8 @@ export function makeOutboxQueue(db: Database) {
 
     failed: (message: Waiting, error: string, now: Date): Promise<"again" | "stuck"> =>
       withActor(db, system, async (trx) => {
-        const wait = TRY_AGAIN_AFTER_MINUTES[message.attempts - 1];
+        const isMoney = (MONEY_KINDS as readonly string[]).includes(message.kind);
+        const wait = TRY_AGAIN_AFTER_MINUTES[message.attempts - 1] ?? (isMoney ? TWICE_A_DAY : undefined);
         await trx
           .updateTable("outbox")
           .set({
@@ -93,7 +99,7 @@ export function makeOutboxQueue(db: Database) {
           })
           .where("id", "=", message.id)
           .execute();
-        return wait === undefined ? "stuck" : "again";
+        return message.attempts > TRY_AGAIN_AFTER_MINUTES.length ? "stuck" : "again";
       }),
   };
 }

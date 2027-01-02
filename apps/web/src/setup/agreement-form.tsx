@@ -34,6 +34,14 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
       "Commission",
       `${w.percent(o.ownBps)} on your customers, ${w.percent(later)} on a first order we bring, ${w.percent(o.repeatBps)} after that`,
     ],
+    ...(o.until
+      ? [
+          [
+            "Early partner",
+            `Until ${w.monthDayYear(o.until)} a first order we bring costs ${w.percent(o.firstBps)}, not ${w.percent(later)}. We write ${NOTICE_DAYS} days before that ends`,
+          ] as const,
+        ]
+      : []),
     ...(o.months === null
       ? []
       : [
@@ -100,6 +108,11 @@ function Fees({ fees }: { readonly fees: NonNullable<Agreement["fees"]> }) {
   );
 }
 
+const BEFORE_SIGNING: Readonly<Record<Agreement["missing"][number], string>> = {
+  legal_name: "we need your legal name",
+  tax_account: "we need your account at the state’s tax office",
+};
+
 export function AgreementForm({
   shop,
   agreement: a,
@@ -117,6 +130,7 @@ export function AgreementForm({
   const [title, setTitle] = useState("Owner");
   const { busy, wrong, setWrong, run } = useCall();
   const signed = a.signed?.version === a.version ? a.signed : null;
+  const canSign = owner && !signed && a.missing.length === 0;
   const sign = (event: FormEvent) => {
     event.preventDefault();
     if (!agrees) return setWrong("Check the box first. It says that you may sign for the business.");
@@ -185,7 +199,7 @@ export function AgreementForm({
           <Note kind="calm" live={false} title={`${signed.name} signed it on ${w.monthDayYear(signed.on)}`}>
             <span>As {signed.title.toLowerCase()}.</span>
           </Note>
-        ) : owner ? (
+        ) : canSign ? (
           <>
             <Check checked={agrees} onChange={(e) => setAgrees(e.target.checked)}>
               I can sign for {a.legalName ?? "this business"} and I agree
@@ -205,15 +219,27 @@ export function AgreementForm({
             </Grid>
             <Wrong>{wrong}</Wrong>
           </>
+        ) : owner ? (
+          <Note kind="look" live={false} title="First say who sells from now on">
+            <Stack gap={12}>
+              <span>
+                {w.sentence(w.list(a.missing.map((m) => BEFORE_SIGNING[m])))}. Then you can sign, and new
+                orders come in again.
+              </span>
+              <ButtonLink to={paths.shop(shop, "open/business")} look="second" small>
+                Your business
+              </ButtonLink>
+            </Stack>
+          </Note>
         ) : (
           <Text as="p">Only an owner can sign it.</Text>
         )}
         <div className="row row--wrap" style={{ gap: 10 }}>
-          {signed || !owner ? null : (
+          {canSign ? (
             <Button type="submit" full="phone" busy={busy}>
               Sign
             </Button>
-          )}
+          ) : null}
           <ButtonLink look="second" full="phone" to={paths.shop(shop, back)}>
             Back
           </ButtonLink>

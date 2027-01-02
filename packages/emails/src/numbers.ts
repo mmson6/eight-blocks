@@ -194,7 +194,7 @@ export function taxDate(d: {
   readonly from: string;
   readonly until: string;
   readonly cents: number;
-  readonly gaps: number;
+  readonly gaps: w.Gaps;
   readonly site: string;
   readonly discount: number;
   readonly url: string;
@@ -207,7 +207,7 @@ export function taxDate(d: {
     blocks: [
       { title: `Due ${w.weekdayName(d.due)}, ${w.monthDay(d.due)}.` },
       {
-        text: `Your sheet for ${w.periodShort(d.from, d.until)} is filled in${d.gaps > 0 ? `, but ${w.count(d.gaps, "counter day")} ${d.gaps === 1 ? "is" : "are"} missing. After that it is` : ". It is"} a few numbers to copy into ${d.site}.${nothing ? " There is nothing to pay, but the state wants the form all the same." : ""}${d.discount > 0 ? ` If you file on time, ${w.whole(d.discount)} of it stays with you.` : ""}`,
+        text: `Your sheet for ${w.periodShort(d.from, d.until)} is filled in${d.gaps.length > 0 ? `, but ${w.daysWithout(d.gaps)} ${d.gaps.length === 1 && d.gaps[0]?.days === 1 ? "is" : "are"} missing. After that it is` : ". It is"} a few numbers to copy into ${d.site}.${nothing ? " There is nothing to pay, but the state wants the form all the same." : ""}${d.discount > 0 ? ` If you file on time, ${w.whole(d.discount)} of it stays with you.` : ""}`,
       },
       { button: "Open the sheet", to: d.url },
       { small: "This is a reminder, not tax advice." },

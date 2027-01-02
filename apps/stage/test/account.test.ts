@@ -7,6 +7,7 @@ import {
   getAccount,
   getEmailTopics,
   getOrder,
+  getOurDay,
   joinWaitlist,
   listAddresses,
   listCards,
@@ -188,6 +189,35 @@ describe.skipIf(!adminUrl)("an account", () => {
     // Once more is no harm, and the page says that it is done.
     await stage.browser().call(takeEmailBack, back);
     expect((await stage.browser().call(lookAtEmailChange, back)).state).toBe("undone");
+  });
+
+  it("taken back, it stays back: whoever had the account meanwhile changed the email twice", async () => {
+    const dana = await stage.customer();
+    await changeEmail(dana.browser, "thief1@example.com");
+    await stage.given.clock({ minutes: 1 });
+    await changeEmail(dana.browser, "thief2@example.com");
+    const tokenOf = async (to: string) => linkIn((await mail(to, "email_changed")).text, "email-back");
+    await stage.browser().call(takeEmailBack, { params: { token: await tokenOf(dana.email) } });
+    await stage.browser().call(takeEmailBack, { params: { token: await tokenOf("thief1@example.com") } });
+    expect(await idOf(dana.email)).not.toBe("");
+    expect(await idOf("thief1@example.com")).toBe("");
+  });
+
+  it("whoever reads the mailbox of one of us makes no key, and no other account opens our pages from there", async () => {
+    const MIKE = "mike@eightblocks.example";
+    await stage.us();
+    const { person } = await stage.given.signedIn({ email: MIKE });
+    const byCode = await stage.browser().signIn(person);
+    const newKey = async () =>
+      (await byCode.raw({ method: "GET", url: "/v1/auth/passkey/generate-register-options" })).statusCode;
+    expect(await newKey()).toBe(403);
+    expect((await changeEmail(byCode, "eve@example.com")).statusCode).toBe(200);
+    expect(await newKey()).toBe(403);
+    // An account with a key of its own moves to the address that is free now.
+    const eve = await stage.customer();
+    await stage.world.showedPasskey(await idOf(eve.email));
+    expect((await changeEmail(eve.browser, MIKE)).statusCode).toBe(200);
+    expect((await eve.browser.ask(getOurDay, {})).code).toBe("passkey_needed");
   });
 
   it("does not take an address that somebody else uses, and does not say so", async () => {

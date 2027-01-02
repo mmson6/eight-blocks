@@ -37,6 +37,7 @@ const REFUND: Says<RefundNow<string>, [cents: string, timeZone: string, today: s
   on_its_way: ({ by }, cents, _, today) =>
     `${cents}, your bank has it. On your statement by ${day(by, today)}`,
   there: ({ by }, cents, _, today) => `${cents}, your bank has it. On your statement by ${day(by, today)}`,
+  by_their_bank: (_, cents) => `You have ${cents} from your bank, because you asked it about this payment.`,
   came_back: (_, cents) =>
     `The card is closed, so ${cents} came back to us. It is still yours: answer our email and tell us how you want it.`,
   paid_otherwise: ({ at, how }, cents, timeZone) =>

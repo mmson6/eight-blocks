@@ -7,6 +7,7 @@ import type { Clock } from "../../shared/clock";
 import { TAKE_EMAIL_BACK_DAYS } from "../../shared/limits";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
+import { askAgainFor } from "../regular/plan";
 import type { Tx } from "../tx";
 import type { AddressChecked, AddressTyped, EmailTopic, TasteAnswers } from "./accounts";
 
@@ -101,7 +102,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         const at = clock.now();
         if (c.undoUntil <= at) throw new Refused("too_late");
         if (!(await tx.accounts.setEmail(c.userId, c.from))) throw new ChangedMeanwhile("This address");
-        await tx.accounts.emailChangeUndone(c.id, at);
+        await tx.accounts.emailChangeUndone(c, at);
         await tx.accounts.endSessions(c.userId, null);
         await tx.accounts.dropWaysSince(c.userId, c.changedAt);
         await tx.accounts.dropPasskeys(c.userId);
@@ -151,12 +152,12 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         if (a.id === null && others.length >= MOST_ADDRESSES)
           throw new Refused("too_often", { most: MOST_ADDRESSES });
         const isFirst = others.every((o) => o.id === a.id);
-        return tx.accounts.saveAddress(userId, {
-          ...a,
-          checked,
-          isDefault: a.isDefault || isFirst,
-          at: clock.now(),
-        });
+        const at = clock.now();
+        const isDefault = a.isDefault || isFirst;
+        const id = await tx.accounts.saveAddress(userId, { ...a, checked, isDefault, at });
+        // The box of a regular order that we have named already goes there, too, and a label to there can cost something else.
+        if (a.id) await askAgainFor(tx, { userId, addressId: a.id }, at);
+        return id;
       });
     },
     deleteAddress: async (userId: string, id: string): Promise<void> => {

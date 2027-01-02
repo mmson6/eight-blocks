@@ -15,6 +15,7 @@ import {
   shortShop,
   time,
 } from "./base";
+import { workingHours } from "./help";
 import { type Says, say } from "./says";
 
 // Words about an order that a page and an email both say.
@@ -165,6 +166,19 @@ const UNDER_TALK: Says<TalkNow<string>, [TalkInWords], string> = {
 /** What stands under a conversation, for whoever wrote to us. "": nothing. */
 export const underTalk = (t: TalkInWords & { readonly state: TalkNow<string> }): string =>
   say(UNDER_TALK, t.state, t);
+
+/** What the shop has written about an order. */
+export const lineFrom = (shop: string): string => `A line from ${shortShop(shop)}`;
+
+/** Who reads what somebody writes about an order, and how soon they hear. */
+export const whoReads = (o: {
+  readonly with: "us" | "shop";
+  readonly shop: string;
+  readonly answerHours: number;
+}): string =>
+  o.with === "shop"
+    ? `${shortShop(o.shop)} reads what you write here, and so do we.`
+    : `A person answers within ${workingHours(o.answerHours)}, Monday to Friday, 9 to 5. ${shortShop(o.shop)} does not read this unless we ask them.`;
 
 /** Why a bag on the shelf belongs to nobody anymore (roasters 3.16). */
 export const WHY_NOBODYS = {
@@ -365,7 +379,7 @@ export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows, gift
 
 /** What they have chosen, or have had before, in two short sentences. */
 export const hasChosen = (
-  choice: "new_bag" | "refund" | "had_new_bag" | "had_money",
+  choice: "new_bag" | "refund" | "had_new_bag" | "had_money" | "other_roast",
   d: { readonly bags: number /** "$24.00 goes back to Visa ending 6411" */; readonly money: string },
 ): readonly [title: string, sub: string] =>
   ({
@@ -378,6 +392,10 @@ export const hasChosen = (
     had_new_bag: [
       d.bags === 1 ? "You got a new bag for it already" : "You got new bags for them already",
       "So there is nothing to choose",
+    ] as const,
+    other_roast: [
+      `Your ${d.bags === 1 ? "bag does" : "bags do"} not come from this roast anymore`,
+      "Your order says how it goes on",
     ] as const,
   })[choice];
 /** The same in one line: "$24.00 goes back to Visa ending 6411, in 5 to 10 days" */

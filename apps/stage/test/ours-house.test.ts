@@ -58,6 +58,13 @@ describe.skipIf(!adminUrl)("our own pages, the house", () => {
       await mike.call(changeStaff, { params, body: { name: "Lena Ode", can: "everything" } });
       await mike.call(removeStaff, { params });
       expect((await mike.ask(removeStaff, { params })).status).toBe(404);
+      // She has a key as a customer meanwhile. It does not open our pages, and her device makes no second one beside it. So it goes.
+      const { person } = await stage.given.signedIn({ email: params.email, name: "Lena Ode" });
+      await stage.rows(sql`insert into auth_passkey (id, user_id, name, public_key, credential_id, counter, device_type, backed_up)
+        values ('lenas-key', ${person.id}, 'Her phone', 'key', 'credential', 0, 'singleDevice', false)`);
+      await mike.call(addStaff, { body });
+      expect(await stage.rows(sql`select 1 from auth_passkey where id = 'lenas-key'`)).toEqual([]);
+      await mike.call(removeStaff, { params });
       expect((await mike.ask(removeStaff, { params: { email: MIKE } })).details.why).toBe("the_last_one");
       const me = { params: { email: MIKE }, body: { name: "Mike", can: "answer_customers" as const } };
       expect((await mike.ask(changeStaff, me)).details.why).toBe("the_last_one");

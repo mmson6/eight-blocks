@@ -166,19 +166,19 @@ const accountDeletedMail: WriteMail = async (context, about) =>
     : [];
 
 /** 30 days before our terms change. Nobody can switch this one off, because the law wants everybody to hear it. */
-const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
+const termsChangeMail: WriteMail = async (context, { userId, announced = "" }) => {
   const person = await personOf(context, userId ?? "");
   const row = await context.trx
     .selectFrom("terms_change")
-    .select(["starts_on", "changes"])
-    .where("starts_on", "=", plainDate(startsOn ?? ""))
+    .select(["id", "starts_on", "changes"])
+    .where("id", "=", announced)
     .executeTakeFirst();
   // Taken back before this one left. Then there is nothing to say.
   if (!person || !row) return [];
   return [
     {
       to: person.email,
-      key: `terms_change:${row.starts_on}`,
+      key: `terms_change:${row.id}`,
       timeZone: person.market.timezone,
       mail: termsChange({
         startsOn: row.starts_on,
@@ -190,13 +190,13 @@ const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
   ];
 };
 
-const termsStayMail: WriteMail = async (context, { userId, startsOn }) => {
+const termsStayMail: WriteMail = async (context, { userId, startsOn, announced }) => {
   const person = await personOf(context, userId ?? "");
-  if (!person || !(await hadLetter(context, `terms_change:${startsOn}`, person.email))) return [];
+  if (!person || !(await hadLetter(context, `terms_change:${announced}`, person.email))) return [];
   return [
     {
       to: person.email,
-      key: `terms_stay:${startsOn}:${localTime(context.now, OUR_TIME_ZONE).day}`,
+      key: `terms_stay:${announced}`,
       timeZone: person.market.timezone,
       mail: termsStay({ startsOn: startsOn ?? "" }),
     },

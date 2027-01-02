@@ -124,6 +124,7 @@ const recordOf = (d: Selectable<DB["bank_dispute"]>): DisputeRecord => ({
   id: d.id,
   stripeId: d.stripe_dispute_id,
   checkoutId: d.checkout_id,
+  postageId: d.postage_payment_id,
   status: d.status,
   amount: d.amount_cents,
   moved: d.moved_cents,
@@ -136,13 +137,13 @@ export function disputeStore(trx: Scoped): Disputes {
   return {
     paymentOf: (paymentId) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ checkoutId: string; orderIds: string[] }>`
-          select c.id as "checkoutId",
+        const { rows } = await sql<{ checkoutId: string; orderIds: string[]; postageId: string | null }>`
+          select c.id as "checkoutId", null::uuid as "postageId",
                  array(select o.id from orders o where o.checkout_id = c.id and o.status <> 'draft'
                        and o.replaces_order_id is null order by o.part) as "orderIds"
           from checkout c where c.stripe_payment_intent_id = ${paymentId}
           union all
-          select o.checkout_id, array[o.id] from postage_payment p join orders o on o.id = p.order_id
+          select o.checkout_id, p.id, array[o.id] from postage_payment p join orders o on o.id = p.order_id
           where p.stripe_payment_intent_id = ${paymentId}
           limit 1`.execute(trx);
         return rows[0] ?? null;
@@ -171,13 +172,14 @@ export function disputeStore(trx: Scoped): Disputes {
         return recordOf(row);
       }),
 
-    add: ({ state, checkoutId, orderId, at }) =>
+    add: ({ state, checkoutId, orderId, postageId, at }) =>
       asSystem(trx, async () => {
         const row = await trx
           .insertInto("bank_dispute")
           .values({
             checkout_id: checkoutId,
             order_id: orderId,
+            postage_payment_id: postageId,
             stripe_dispute_id: state.disputeId,
             amount_cents: state.amount,
             reason: state.reason,

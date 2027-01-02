@@ -272,7 +272,12 @@ export const RULES: readonly Rule[] = [
   // "They gave it to somebody else", and then the bag stands on the shelf after all (Web 14.2).
   { action: "found_again", from: ["fulfilled"], to: "ready", by: ["us"], only: "pickup" },
   // Its roast was stopped before the bag left the shop. A new bag is on its way, so this order is over.
-  { action: "replace", from: ["placed", "roasted", "ready", "expired"], to: "fulfilled", by: ["us"] },
+  {
+    action: "replace",
+    from: ["placed", "scheduled", "roasted", "ready", "expired"],
+    to: "fulfilled",
+    by: ["us"],
+  },
   { action: "expire_hold", from: ["ready"], to: "expired", by: ["clock"], only: "pickup" },
   // The order becomes a parcel, so it can happen once. A bag that stood on the shelf waits for its label now, like every box after its roast. If it
   // stayed "ready", its customer would read "Come by".
@@ -337,6 +342,8 @@ export interface OrderState {
   readonly fulfillment: Fulfillment;
   /** The order-by time of its roast. null: the bag was roasted before it was sold. */
   readonly changeUntil: Date | null;
+  /** Its box has one, or will in a moment. It may be in the mailbox already, and then only the shop knows. */
+  readonly hasLabel?: boolean;
   /** The last thing the carrier did was to bring the box back to the shop. */
   readonly cameBack?: boolean;
   /** It replaces a bag that went wrong. Nothing was paid for it. */
@@ -368,21 +375,34 @@ const WITHOUT_ADDRESS: readonly OrderAction[] = [
   "refund_part",
 ];
 
+/**
+ * An "Undo" takes back what was done in the minutes before it was pressed. One that waited for a signal leaves alone what somebody did after it. One
+ * minute more, because the step may have been on its way to us when it was pressed.
+ */
+export const takenBackBy = (pressed: Date, minutes: number) => ({
+  since: new Date(pressed.getTime() - minutes * 60_000),
+  until: new Date(pressed.getTime() + 60_000),
+});
+const isTakenBack = (step: Date, pressed: Date, minutes: number): boolean => {
+  const { since, until } = takenBackBy(pressed, minutes);
+  return step >= since && step <= until;
+};
+
 const allows = (rule: Rule, order: OrderState, actor: Actor, now: Date): boolean =>
   (order.waitsForAddress !== true || WITHOUT_ADDRESS.includes(rule.action)) &&
   rule.by.includes(actor) &&
   rule.from.includes(order.status) &&
   (rule.only === undefined || rule.only === order.fulfillment) &&
-  // Without an order-by time the status alone decides: until the shop has put the bag aside.
-  (rule.before === undefined || order.changeUntil === null || now < order.changeUntil) &&
+  // Without an order-by time: until the shop has put the bag aside, for somebody who comes or in a box.
+  (rule.before === undefined ||
+    (order.changeUntil === null ? order.hasLabel !== true : now < order.changeUntil)) &&
   (rule.needsRoast === undefined || rule.needsRoast === (order.changeUntil !== null)) &&
   (rule.cameBack === undefined || order.cameBack === true) &&
   (rule.newBag === undefined || order.isNewBag === true) &&
   (rule.withoutAddress === undefined || order.waitsForAddress === true) &&
   (rule.saidSo === undefined || rule.saidSo === (order.saidSo === true)) &&
   (order.neverLeft === true ? rule.neverLeft !== undefined : rule.neverLeft !== "only") &&
-  (rule.undoMinutes === undefined ||
-    now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
+  (rule.undoMinutes === undefined || isTakenBack(order.statusSince, now, rule.undoMinutes)) &&
   (rule.withinDays === undefined ||
     now.getTime() - order.statusSince.getTime() <= rule.withinDays * 86_400_000);
 

@@ -19,6 +19,21 @@ export const DISPUTE_IS_OPEN = sql<boolean>`(d.status = 'open' and d.answered_at
  */
 export const STOP_COUNTS = sql<boolean>`(b.choice is null and (s.reopened_at is null or s.told_at is not null))`;
 
+/** The line `i` of size `v` is this coffee, or a set that had it in it when it was sold. */
+export const isOf = (product: unknown) => sql<boolean>`(v.product_id = ${product}
+  or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', ${product}::text)))`;
+/**
+ * The line `i` of size `v` is from the roast that was stopped with `s`. Before anybody has pressed "All roasted" it counts as one of the roast that it is
+ * planned in: `dayOfBag` in packages/core says the same.
+ */
+export const IS_OF_STOP = sql<boolean>`(${isOf(sql.ref("s.product_id"))}
+  and s.roasted_on = coalesce(i.roasted_on, (select k.roast_on from roast k where k.id = i.roast_id)))`;
+/** The lines `i` from a roast of this shop on this day, each way through an index. */
+export const linesFrom = (shopId: unknown, day: unknown) => sql`(
+  select x.* from order_item x where x.roasted_on = ${day}
+  union all select x.* from roast k join order_item x on x.roast_id = k.id and x.roasted_on is null
+  where k.roastery_id = ${shopId} and k.roast_on = ${day})`;
+
 /**
  * When somebody at the shop put together what leaves it: they handed the others over, or printed the label for the box. Whoever did that knew of every
  * stop before it. `o` is the order.
@@ -31,10 +46,9 @@ const PUT_TOGETHER_AT = sql<Date>`(case when o.fulfillment = 'pickup' then o.ful
  * order, `i` the line, `v` its size.
  */
 export const STAYED_IN_THE_SHOP = sql<boolean>`(exists (
-  select 1 from batch_stop s where s.roasted_on = i.roasted_on and s.stopped_at < ${PUT_TOGETHER_AT}
+  select 1 from batch_stop s where ${IS_OF_STOP} and s.stopped_at < ${PUT_TOGETHER_AT}
     and (s.reopened_at is null or s.reopened_at > ${PUT_TOGETHER_AT})
-    and (v.product_id = s.product_id
-         or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))))`;
+    and not exists (select 1 from batch_stop_order b where b.batch_stop_id = s.id and b.order_id = i.order_id and b.left_all_the_same)))`;
 
 /**
  * The shop or the mail says that they have it, and they do not: somebody else picked it up, or no box was at the door. We believed them, and another bag
@@ -57,9 +71,7 @@ export const NEW_BAG_IS_OFF = sql<boolean>`coalesce((
 /** `HELD`, as somebody knew it before this moment. */
 const heldBefore = (at: Date | null) => sql<boolean>`exists (
   select 1 from batch_stop s left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = i.order_id
-  where s.roasted_on = i.roasted_on and (${at}::timestamptz is null or s.stopped_at < ${at}::timestamptz)
-    and (v.product_id = s.product_id
-         or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
+  where ${IS_OF_STOP} and (${at}::timestamptz is null or s.stopped_at < ${at}::timestamptz)
     and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`;
 
 /** This line is from a stopped roast, so nobody hands it over or mails it. `i` is the line, `v` its size. */
@@ -67,9 +79,7 @@ const HELD = heldBefore(null);
 
 /** The same line, and it was stopped for safety, and nobody has said that it is fine after all. So nobody should drink it. */
 export const UNSAFE = sql<boolean>`exists (
-  select 1 from batch_stop s where s.kind = 'safety' and s.reopened_at is null and s.roasted_on = i.roasted_on
-    and (v.product_id = s.product_id
-         or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text))))`;
+  select 1 from batch_stop s where s.kind = 'safety' and s.reopened_at is null and ${IS_OF_STOP})`;
 
 /** Every bag of the order `o` is one of those (`HELD`). If only one of two coffees was stopped, the other one may go. */
 export const ALL_STOPPED = sql<boolean>`(
@@ -174,9 +184,7 @@ export async function stoppedIn(
   const { rows } = await sql<{ item: string; id: string; coffee: string }>`
     select distinct on (i.id) i.id as item, s.id, p.name as coffee from order_item i
     join product_variant v on v.id = i.product_variant_id
-    join batch_stop s on s.roasted_on = i.roasted_on
-      and (v.product_id = s.product_id
-           or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
+    join batch_stop s on ${IS_OF_STOP}
     join product p on p.id = s.product_id
     where i.id = any(${items.map((i) => i.id)}::uuid[])
     order by i.id, s.reopened_at is not null, s.stopped_at desc`.execute(trx);

@@ -109,7 +109,10 @@ export function shopCostsPage(at: OpenNumbers) {
     (r) => isShopCost(r.category) && !FIRST_COSTS.some((f) => f.category === r.category),
   );
   const several = rows.filter((r) => r.several).map((r) => r.category as CostKind);
-  const fixed = [...others, ...running.filter((r) => several.includes(r.category))];
+  // A new amount waits beside the old one until its day.
+  const fixed = [...others, ...running.filter((r) => several.includes(r.category))].filter(
+    (r) => r.startsOn === null || r.startsOn <= at.today,
+  );
   return {
     rows,
     /** What a week of the other regular costs takes. The page adds what is typed to it. */

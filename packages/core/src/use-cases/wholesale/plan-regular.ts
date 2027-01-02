@@ -7,7 +7,7 @@ import { isThereFor } from "../menu";
 import type { Tx } from "../tx";
 import type { NewWholesaleOrder, WholesaleRegular } from "./book";
 import { isAllOver } from "./over";
-import { daysOf, priced, roastsWithAll, shipToOf, suppliersOf } from "./sheet";
+import { daysOf, priced, roastsWithAll, shipToOf, suppliersOf, unpaidBill } from "./sheet";
 import { factsFor, lineFrom, tellCompany } from "./steps";
 
 /** Nothing in it comes back. It would be the same letter every week, so it waits until they have picked another coffee. */
@@ -34,6 +34,8 @@ export async function planRegular(
   const account = await tx.wholesale.account({ id: r.accountId });
   const company = await tx.wholesale.company({ id: r.companyId });
   if (!company || account?.status !== "open") return;
+  // New orders wait everywhere. As soon as it is paid, the clock plans the next turn.
+  if (await unpaidBill(tx, company.id, now)) return;
   const [supplier] = await suppliersOf(tx, company, r.shopId, { alsoAway: true });
   if (!supplier?.way) return;
   const { way } = supplier;

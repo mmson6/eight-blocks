@@ -244,10 +244,11 @@ export class GivenShop extends Given {
     return {};
   }
 
-  /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. */
+  /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. `at`: later, and with the day on which it was. */
   async roasted({ shop, on, at }: { shop: string; on: string; at?: string }) {
     await this.clock({ to: at ?? `${on}T15:20:00Z` });
-    await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null);
+    const said = { on: plainDate(at?.slice(0, 10) ?? on) };
+    await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null, said);
     await this.clock({ minutes: 11 });
     return {};
   }

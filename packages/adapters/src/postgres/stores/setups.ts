@@ -14,6 +14,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { hoursBack } from "./claims";
 import { mustWorkAt } from "./shops";
 
 /** From a page to a shop that sells, and what keeps it open (Web 6.5 to 6.9, 9.9). */
@@ -94,6 +95,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
                     where p.roastery_id = ${shopId}::uuid and p.status = 'published' and p.sale_state = 'on_sale') as on_sale,
                  (select min(o.placed_at) from orders o
                     where o.roastery_id = ${shopId}::uuid and not o.is_test
+                      and o.placed_at >= coalesce((select r.owner_since from roastery r where r.id = o.roastery_id), '-infinity')
                       and o.status not in ('draft', 'cancelled')) as first_order`.execute(trx);
         const opening = await trx
           .selectFrom("opening_check")
@@ -575,7 +577,7 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
                   removed_by: "owner",
                   removed_because: "They stopped selling here and wanted no page.",
                 }
-              : { status: "public_info" },
+              : { status: "public_info", hours: hoursBack(o.shopId) },
           )
           .where("roastery_id", "=", o.shopId)
           .execute();

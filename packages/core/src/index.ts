@@ -105,7 +105,7 @@ export {
   rateIn,
   versionOn,
 } from "./pricing/commission";
-export { firstDayOf, isDearer } from "./pricing/fee-change";
+export { firstDayForPlan, firstDayOf, isDearer } from "./pricing/fee-change";
 export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";
@@ -158,7 +158,7 @@ export { type TalkFacts, type TalkNow, talkNow } from "./problems/talk-now";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
-export { regularIsOn } from "./regular/regular-now";
+export { comesNext, regularIsOn } from "./regular/regular-now";
 export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
@@ -264,7 +264,7 @@ export {
   nameForShop,
   readGiftWord,
 } from "./use-cases/orders/gifts";
-export { boughtAs, isAllHeld, stayedThere, stoppedItems } from "./use-cases/orders/held";
+export { boughtAs, isAllHeld, isFineForThem, stayedThere, stoppedItems } from "./use-cases/orders/held";
 export { coffeesIn } from "./use-cases/orders/in-a-set";
 export { makeGiveBackOldLabels } from "./use-cases/orders/label-back";
 export * from "./use-cases/orders/lock-screen";

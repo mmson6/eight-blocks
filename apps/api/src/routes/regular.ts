@@ -17,7 +17,9 @@ import {
 } from "@eightblocks/contracts";
 import { paths } from "@eightblocks/contracts/paths";
 import {
+  agreedFor,
   cents,
+  comesNext,
   localTime,
   type MenuCoffee,
   OUR_TIME_ZONE,
@@ -102,6 +104,7 @@ export function regularRoutes(open: Open, app: App) {
       pauses,
       onItsWay,
     } = await regulars.page(signedIn(call).userId, call.params.id);
+    const price = agreedFor(r, comesNext(now.turns)?.plannedOn ?? null);
     return {
       id: r.id,
       today: todayAt(coffee.shop.timeZone),
@@ -114,9 +117,9 @@ export function regularRoutes(open: Open, app: App) {
       everyWeeks: r.everyWeeks,
       get: r.get,
       address: address && { ...address, overruled: address.checked === "overruled" },
-      unitCents: r.agreed.unit,
-      shippingCents: r.agreed.shipping,
-      eachCents: r.agreed.unit * r.quantity + r.agreed.shipping,
+      unitCents: price.unit,
+      shippingCents: price.shipping,
+      eachCents: price.unit * r.quantity + price.shipping,
       card: r.card,
       state: now.state,
       turns: now.turns.map((t) => ({ day: t.plannedOn, on: t.on, state: sent(t.state) })),

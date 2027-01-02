@@ -1,7 +1,7 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
 import { only } from "../src/lists";
-import { open, press, title } from "../src/shop";
+import { open, press, title, workAs } from "../src/shop";
 import { type BrowserContext, expect, type Given, type Page, test } from "../src/test";
 
 // From a public page to a shop that takes orders (Web group 6). Halsted Street Coffee has a page and no owner.
@@ -194,6 +194,12 @@ test("the owner says that it is wrong: only the license counts", {
   await given.ask("claim", { listing: "blue-door" });
   await page.reload();
   await expect(title(page)).toHaveText("We asked the owner");
+
+  // Until that is settled the present owner cannot move the money somewhere else.
+  await page.context().clearCookies();
+  await workAs(page, given, stand.url, "ana", "/open/bank");
+  await expect(page.getByText("Somebody else says that this roastery is theirs")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change the bank" })).toBeHidden();
 });
 
 test("two want the same page, and the second one has only written from the shop's account", {

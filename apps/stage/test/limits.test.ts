@@ -126,6 +126,9 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
         (await stage.given.mails({ to: email })).filter((m) => m.template === "sign_in_code"),
       ).toHaveLength(5);
     }
+    // The library has other calls that write to an inbox. They are closed.
+    for (const path of ["/email-otp/request-password-reset", "/forget-password/email-otp", "/update-user"])
+      expect((await stage.browser().auth(path, { email: "dana@example.com" })).status).toBe(404);
   });
 
   it("stops somebody who tries many cards, also over many checkouts", async () => {

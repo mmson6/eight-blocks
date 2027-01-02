@@ -23,11 +23,11 @@ export interface PayoutGateway {
 
   look(accountId: string): Promise<ShopAccount>;
 
-  /** From our balance to the shop's account and on to its bank. The same payout again sends nothing twice. */
-  send(o: MoneyToSend): Promise<MoneySent & { readonly transferId: string }>;
+  /** From our balance to the shop's account there. The same payout again moves nothing twice, however late it comes. */
+  transfer(o: MoneyToSend): Promise<string>;
 
-  /** The bank sent it back. The money waits in the shop's account, and goes out once more from there. */
-  sendAgain(o: MoneyToSend): Promise<MoneySent>;
+  /** From the shop's account to its bank. The same attempt again sends nothing twice. */
+  payOut(o: MoneyToSend): Promise<MoneySent>;
 }
 
 export interface MoneyToSend {

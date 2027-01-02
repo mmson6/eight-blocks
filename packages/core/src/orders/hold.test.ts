@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainDate } from "../shared/plain-date";
-import { holdLonger, holdUntil, nextOpenDay, type OpenDays } from "./hold";
+import { holdLonger, holdUntil, nextOpenDay, type OpenDays, wasOpen } from "./hold";
 
 const day = plainDate;
 /** Wednesday to Sunday, as on Web 8.7. */
@@ -23,6 +23,17 @@ describe("holdLonger", () => {
     expect(holdLonger(day("2027-04-28"), 2, blueDoor)).toBe("2027-04-30"); // as on App 5.12
     expect(holdLonger(day("2027-05-02"), 2, blueDoor)).toBe("2027-05-06"); // Sunday, then Wednesday and Thursday
     expect(holdLonger(day("2027-05-01"), 2, saturdays)).toBe("2027-05-15");
+  });
+});
+
+describe("wasOpen", () => {
+  it("knows whether somebody can have stood before a closed door since the bag was ready", () => {
+    const hours = [3, 4].map((weekday) => ({ weekday, opens: 480, closes: 900 }));
+    const shop = { timeZone: "America/Chicago", hours, daysOff: [day("2027-04-22")], otherDays: [] };
+    const at = (time: string) => new Date(`2027-04-${time}:00-05:00`);
+    // Ready on Wednesday at three, when the door closes, and the next day is off.
+    expect(wasOpen(shop, at("21T14:00"), at("21T22:00"))).toBe(true);
+    expect(wasOpen(shop, at("21T15:00"), at("22T22:00"))).toBe(false);
   });
 });
 

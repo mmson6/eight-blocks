@@ -152,7 +152,7 @@ export async function loadTypedIn(
     .orderBy("starts_on", "desc")
     .limit(1)
     .executeTakeFirstOrThrow();
-  const { offer, rates, laterFirst } = await feesToSign(tx, s);
+  const { offer, rates, laterFirst } = await feesToSign(tx, s, now);
   const shop = (await loadShops(trx, now, [shopId])).get(shopId);
   const rhythms = await loadRhythms(trx, shopId);
   const planned = await loadPlanned(trx, shopId, today);

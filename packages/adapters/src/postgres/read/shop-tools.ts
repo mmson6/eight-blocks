@@ -13,6 +13,7 @@ import {
   type RhythmRecord,
   suggestLinkName,
   weekday,
+  whyItWaits,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
@@ -46,6 +47,7 @@ export interface PlaceOnPage {
     readonly field: "name" | "address" | "phone";
     readonly now: string;
     readonly after: string;
+    readonly because: "first_week" | "somebody_else" | "new_town" | "our_look";
   }[];
   /** So many regular orders go on, by how they are had. */
   readonly regular: { readonly pickup: number; readonly shipping: number };
@@ -87,11 +89,11 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
     return shop;
   }
 
-  async function waitsOf(trx: Scoped, listingId: string): Promise<PlaceOnPage["waits"]> {
+  async function waitsOf(trx: Scoped, page: PageRecord, now: Date): Promise<PlaceOnPage["waits"]> {
     const rows = await trx
       .selectFrom("page_change")
       .select(["field", "old_value", "new_value"])
-      .where("listing_id", "=", listingId)
+      .where("listing_id", "=", page.listingId)
       .where("status", "=", "waiting")
       .where("already_live", "=", false)
       .orderBy("created_at")
@@ -100,6 +102,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
       field: r.field,
       now: String(r.old_value ?? ""),
       after: String(r.new_value ?? ""),
+      because: whyItWaits(page, now) ?? (r.field === "address" ? "new_town" : "our_look"),
     }));
   }
 
@@ -173,7 +176,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
           shop: await shopOf(trx, now, at.shopId),
           note: r.pickup_note,
           proof: r.pickup_proof,
-          waits: await waitsOf(trx, page.listingId),
+          waits: await waitsOf(trx, page, now),
           regular: { pickup: by("pickup"), shipping: by("shipping") },
         };
       }),
@@ -209,7 +212,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
               ? { from: r.price_low_cents, until: r.price_high_cents }
               : null,
           photos,
-          waits: await waitsOf(trx, page.listingId),
+          waits: await waitsOf(trx, page, now),
           protectedUntil: freeFrom && now < freeFrom ? localTime(freeFrom, shop.timeZone).day : null,
           confirmedOn: page.claimedAt && localTime(page.claimedAt, shop.timeZone).day,
           seen: await seenLastMonth(trx, page.listingId, today, shop.timeZone),

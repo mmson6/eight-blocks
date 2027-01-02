@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 30, 2026. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
+Version of January 1, 2027. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
@@ -26,7 +26,7 @@ Version of December 30, 2026. Everything that could be built without an account,
 You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code is in the folder `eight-blocks` on your computer, with every step of its history. In that folder:
 
 ```bash
-git fetch && git switch mobile-next     # until it is merged, both apps and everything new are on this branch
+git fetch && git switch overhaul     # once it is merged: git switch main && git pull
 pnpm install && docker compose up -d
 pnpm demo
 ```
@@ -42,6 +42,8 @@ It prints two addresses. With `pnpm demo:app` or `pnpm demo:roasters` there is a
 **The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it anymore: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
 
 - [x] **GitHub.** The repository is there: `mmson6/eight-blocks`, public since December 31, so its tests cost nothing. They start there by themselves for each pull request (“Actions”), also in Safari's engine, and at night in Firefox and on Android. If something is red there, tell me. When it is private again (before launch), GitHub gives it [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 125, and up to 110 more when something has changed that both apps are made of. A minute on a Mac counts ten times, so one build for an iPhone and an iPad takes 200 to 450. The runs at night (`weekly.yml`) then have to go back to once a month.
+- [ ] **The overhaul goes in.** Look at the demo first (part 1). Then open [pull request 2](https://github.com/mmson6/eight-blocks/pull/2), press the arrow beside the green button, choose “Create a merge commit” and press it. Not “Squash”: then each step keeps its story. From then on everybody works on `main`.
+- [ ] **Protect `main`,** right after that, so that nobody, and no agent, puts anything there without green tests. In a public repository it is free: [Settings › Rules › Rulesets](https://github.com/mmson6/eight-blocks/settings/rules) › “New branch ruleset”. Name it `main`, set “Enforcement status” to Active, under “Target branches” add the default branch. Switch on “Require a pull request before merging” (0 approvals, because nobody can approve their own) and “Require status checks to pass”, and add `code`, `tests`, `browser (computer)` and `browser (iphone)` there.
 - [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
@@ -136,6 +138,29 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
 | 20 | The shop sees on “Customers from us” how many “followed you for roast days” | Guests who gave only an email count, too. Until now only people with an account did |
 | 21 | Somebody follows a shop with only an email, and opens an account with it later | They hear of its roast days, as they asked for. New coffees and the letters of the shop come only once they switch them on for this shop in the app, or follow it again. Until now both began by themselves |
+| 22 | A customer goes to their bank, and also tells us that something was wrong, or the order is late | Nothing goes back from our side while the bank decides, and nothing if it gave them the money. One of us reads the report. Before, they could have it twice |
+| 23 | The bank gave them the money for good, and the coffee is not in their hands yet | Once one of us has said who carries it, the order is over. A shop that had not begun to roast is not paid for it. One that had is paid, unless it was at fault |
+| 24 | Somebody bought the same twice, and one of the two goes back before its roast | The shop is not paid for it. Before, we paid it for coffee that nobody makes |
+| 25 | A bag was wrong, and the new one was wrong or got lost, too | Both wrong by the shop: the whole sale is undone, with the commission that it had got back. The mail lost the second: the shop keeps its money. Before, it paid in the second case, and kept our commission twice in the first |
+| 26 | Stripe does not take a payout or a refund | We try every twelve hours until it does, and the phone of one of us rings once a day. Before, it was given up after 15 hours, and no button could send it |
+| 27 | A roast is stopped, and nobody had pressed “All roasted” for it | Its bags stay in the shop, everybody who waits for one hears it at once and chooses, and a bag that somebody took home before is warned of like every other one. We take the day on which it was planned, until the shop says another. Before, such a bag was in no list, and nobody was told not to drink it |
+| 28 | Somebody is put on the list of our people, or comes back to it, and has a passkey in the account already | It goes, and they are signed out. They sign in with a code and make a new one for our pages. The old one could be from somebody else who had read their mail |
+| 29 | A regular order, and the shop does not grind it like that anymore. Or its box goes to a state where nobody mails coffee | It waits, nothing is charged, and we write what has to be picked anew, as when a shop stops mailing. Before, whole beans came without a word, or a box that nobody may send |
+| 30 | The price of a regular order goes up, and the one that the letter was about is asked again: another card, or “Skip” and “Undo” | It still costs what the letter said. The higher price counts from the turn after it |
+| 31 | They change the address after we have named the amount of the next one | It goes to the new address, and a new letter names the amount anew |
+| 32 | A stopped roast, they have not chosen yet, and the shop makes their bag in its next roast | The choice about the stopped bag is over, and the letter about the new day asks instead: wait, or the money. With no answer they wait. Before, no answer would have sent the money back while the new bag was made |
+| 33 | A shop that sells moves to a town whose sales tax nobody has looked up | The new address waits for us, as the first day of a shop there does. Our yes needs the rate of the town. Before, the shop sold without any sales tax from there |
+| 34 | Somebody says that a page with an owner is theirs, and has sent a proof | Until it is settled a new name, address or phone waits for our look, and nobody can change the bank. OWNERS.md said so, and no code did it. Saying it without a proof holds up nothing |
+| 35 | We take a page back from somebody who should not have it | Nobody sees it, and nobody can take it, until one of us has compared what stands on it. Before, it was public at once with everything that they had typed, and they could take it again |
+| 36 | A roastery that sells has a new owner | They type their legal name and their account at the tax office before they can sign. Before, it sold without both |
+| 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time. Everybody who was on the team before is out, also their tablets, and the name, the tax account and the bank of the owner before are gone. If we had ended the work, the page stays closed until one of us takes that back |
+| 38 | A roast day says an hour for the pickup at which the shop is closed, because somebody typed it so, or because the hours of the week are others now | The page names an hour after the door opens, or the next open day. Before, it named the typed hour, and people stood at a closed door |
+| 39 | Somebody says “I am the owner” and sends the license, and whoever has the page answers “Yes, as staff” | The license counts, and a person compares it. Without a license they are staff |
+| 40 | A roaster raises a price, and a café takes one bag out of an order from before | The bags that stay keep the price that the order says. Before, they cost the new one, and nobody had read that |
+| 41 | Our invoice to an office is two weeks late, and it has a regular order | No next turn is planned until it is paid, and nobody begins or changes one. The document said “New orders wait everywhere”, and regular ones went on |
+| 42 | A roaster says yes to a new business, and its first coffee has sold out meanwhile | The account opens. The order ends, and the business reads that the coffee is sold out. Before, the yes did not work, and we told the business that the roaster had not answered |
+| 43 | A shop has filed its sales tax, and a sale of those months comes in later, for example in a file | The page says how much it is and how much tax, and “Ask your accountant how to tell the state”. Before, it stood nowhere. For the accountant: is it a corrected form, or the next one? |
+| 44 | An owner types another rent | It counts from the next day on which it is paid, and in the set-up from today on. Only an amount typed on the same day is a slip, and is written over. Before, a new rent changed what last year had kept |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -161,6 +186,25 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
 | The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
+| The change of an email address | “Your old email is back.” | “Change it back” in the letter to the old address |
+| Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
+| The page of an order that is over | “You have $19.33 from your bank, because you asked it about this payment.” | They went to their bank, and it gave them the money. Before: “Your money went back”, as if we had sent it |
+| A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
+| A new name or address that waits for us, on the pages of the shop | “In the first week we check it before it shows, so nobody can take your page over.” “Somebody else says that this roastery is theirs. Until that is settled, we check it first.” “We look up the sales tax of its town first.” “We look at it within one working day.” | See rows 33 and 34 |
+| Our page of a change | “Nobody has looked up the sales tax of this town yet. Add the town first.” | See row 33 |
+| The page of a stopped roast, and the letter that it was a false alarm | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
+| The page of the shop, about a bag of a stopped roast | “Dana does not get it from this roast anymore” | See row 32 |
+| The letter and the notice about a bag that waits, when a shop has changed its hours | “The shop has new opening hours.” | They were promised this letter, and nobody sent it |
+| The letter that the postage for a second way goes back | “USPS brought your box to your door after all, so it does not go out again. This is the postage that you had paid for it.” | Nobody gave it back before |
+| The agreement, for a new owner | “First say who sells from now on. We need your legal name and your account at the state’s tax office. Then you can sign, and new orders come in again.” “Until Oct 18 a first order we bring costs 20%, not 25%.” | See row 36 |
+| The letter to a new owner | “Three things first. Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.” | See row 36 |
+| The bank of a shop, while somebody else says that it is theirs | “Somebody else says that this roastery is theirs. A person looks at it within one working day. Until then nobody can change the bank.” | See row 34 |
+| The page of an order, when the shop has written, and the page behind it | “A line from Blue Door”. “Blue Door reads what you write here, and so do we.” | The shop could read what somebody had written to us about it. Now there are two conversations. Before, this page also said: “Blue Door does not read this” |
+| The letter to an owner whose roastery had left, and somebody else shows its license | “Kim Real has shown us the food license of Halsted Street, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.” | See row 37 |
+| The letter and our own page when we take a page back | “Nobody sees it until one of us has compared what stands on it.” | See row 35. Before: “It shows public facts again” |
+| The sheet for the sales tax, its print, the letter and the step before the day | “Thirty website days have no number: Apr 1, Apr 2 and 28 more”, “We sold nothing” as an answer. “…but 57 counter days and 14 website days are missing” | Before, it named only days at the counter, and none from before the shop told us anything |
+| The same page after it was filed | “After you filed January to March 2027, $3,000 more came in. The form that you sent does not know it: its tax would be $45 more. Ask your accountant how to tell the state.” | See row 43 |
+| Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 
 ## 5. The company around it
@@ -178,7 +222,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | [ ] | **A phone number with a machine** | Under every coffee there has to be a way to report something by phone ([FTC](https://www.ftc.gov/business-guidance/resources/INFORMAct)). You listen to the machine every day | A few dollars a month. Then `SUPPORT_PHONE`, written like `+13125550190` |
 | [ ] | **Insurance**: general liability, and cyber | Pays when somebody gets hurt, and when data is stolen | Ask two brokers. $40 to $100 a month in our plan |
 | [ ] | **Somebody for complaints about pictures** at the [Copyright Office](https://www.copyright.gov/dmca-directory/faq.html) | If a shop uploads a photo that is not theirs, its owner has to find you. With it the shop is responsible, and not you | $6, every three years |
-| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting |
+| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting. Then set the payouts to our own bank to “manual” (`DEPLOY.md`, part 3.5). Otherwise the money of the shops leaves with ours |
 | [ ] | **Some money at Stripe** | Refunds and disputes go out of our balance first. Without any, a refund waits | $500 is enough at first |
 
 ## 6. The lawyer and the accountant

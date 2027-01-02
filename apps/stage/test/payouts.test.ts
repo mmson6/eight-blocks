@@ -308,15 +308,23 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     expect(list.payouts).toHaveLength(1);
   });
 
-  it("a shop that files once a quarter gets its tax once a quarter", async () => {
-    await stage.given.taxForm({ shop, every: "quarter" });
-    const number = await sold("Dana Kim");
-    await stage.given.until({ number, status: "handed_over" });
-    const { sales_tax_for_shops: tax = 0 } = await stage.books(number);
+  it("a shop that files once a quarter gets its tax once a quarter, also when it filed each month until now", async () => {
+    const taxOf = async () => {
+      const number = await sold("Dana Kim");
+      await stage.given.until({ number, status: "handed_over" });
+      const { sales_tax_for_shops: tax = 0 } = await stage.books(number);
+      return tax;
+    };
+    const tax = await taxOf();
+    const sent = () => stage.outside.payouts.sent.filter((s) => s.amount === -tax);
     await stage.given.clock({ to: "2027-05-12T11:35:00Z" });
-    expect(stage.outside.payouts.sent.filter((s) => s.amount === -tax)).toEqual([]);
+    expect(sent()).toHaveLength(1);
+    await stage.given.taxForm({ shop, every: "quarter" });
+    expect(await taxOf()).toBe(tax);
+    await stage.given.clock({ to: "2027-06-09T11:35:00Z" });
+    expect(sent()).toHaveLength(1);
     await stage.given.clock({ to: "2027-07-07T11:35:00Z" });
-    expect(stage.outside.payouts.sent.filter((s) => s.amount === -tax)).toHaveLength(1);
+    expect(sent()).toHaveLength(2);
   });
 
   it("without a bank the money waits, we write twice, and after two weeks no new orders come", async () => {
@@ -365,6 +373,26 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     await stage.given.clock({ minutes: 31 });
     await stage.given.clock({ minutes: 31 });
     expect(stage.outside.payouts.sent).toHaveLength(1);
+  });
+
+  it("Stripe says no for a whole day: it leaves once it can, and the books know where the money is meanwhile", async () => {
+    const number = await sold("Dana Kim");
+    await stage.given.until({ number, status: "handed_over" });
+    const { payouts } = stage.outside;
+    payouts.refuses = true;
+    for (const to of ["28T11:26", "28T11:28", "28T11:34", "28T12:05", "28T14:06", "29T02:07", "29T14:08"])
+      await stage.given.clock({ to: `2027-04-${to}:00Z` });
+    expect(payouts.sent).toEqual([]);
+    // It stands in the shop's account at Stripe already. So no difference stops the payouts of everybody else.
+    const { rows } = await sql`select differences from stripe_day where differences <> '[]'`.execute(
+      stage.world.db,
+    );
+    expect(rows).toEqual([]);
+    expect(stage.outside.alarm.rang.map((a) => a.title)).toContain("A payout does not leave");
+    payouts.refuses = false;
+    for (const days of [1, 1]) await stage.given.clock({ days });
+    expect(payouts.sent).toHaveLength(1);
+    stage.problems.length = 0;
   });
 
   it("one that was written before the switch waits as long as it takes, and nobody calls that a mistake", async () => {

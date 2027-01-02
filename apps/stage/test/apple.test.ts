@@ -1,6 +1,6 @@
-import { generateKeyPairSync } from "node:crypto";
-import { shopStatus } from "@eightblocks/contracts";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { shopStatus, whoAmI } from "@eightblocks/contracts";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
 // "Continue with Apple", as far as it goes without Apple: where we send somebody, and that they can come back. Apple sends
@@ -51,6 +51,38 @@ describe.skipIf(!adminUrl)("with Apple", () => {
       response_mode: "form_post",
       state: expect.any(String),
     });
+  });
+
+  it("opens nothing with an address that Apple has not confirmed", async () => {
+    const dana = await stage.customer();
+    const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const jwk = { ...publicKey.export({ format: "jwk" }), kid: "one", alg: "RS256", use: "sig" };
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (to: string | URL | Request, o?: RequestInit) =>
+      String(to instanceof Request ? to.url : to).startsWith(`${APPLE}/auth/keys`)
+        ? Promise.resolve(Response.json({ keys: [jwk] }))
+        : real(to, o),
+    );
+    const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const signsIn = async (isConfirmed: boolean) => {
+      const now = Math.floor(Date.now() / 1000);
+      const said = `${part({ alg: "RS256", kid: "one" })}.${part({
+        iss: APPLE,
+        aud: "market.eightblocks.web",
+        sub: "000123.dana",
+        email: dana.email,
+        email_verified: isConfirmed,
+        iat: now,
+        exp: now + 600,
+      })}`;
+      const token = `${said}.${sign("sha256", Buffer.from(said), privateKey).toString("base64url")}`;
+      const browser = stage.browser();
+      const answer = await browser.auth("/sign-in/social", { provider: "apple", idToken: { token } });
+      return [answer.status, (await browser.call(whoAmI, {})).me?.email ?? null];
+    };
+    expect(await signsIn(false)).toEqual([expect.any(Number), null]);
+    expect(await signsIn(true)).toEqual([200, dana.email]);
+    vi.unstubAllGlobals();
   });
 
   it("lets them come back with the form of Apple, and of nobody else", async () => {

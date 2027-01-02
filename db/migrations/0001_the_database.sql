@@ -809,6 +809,9 @@ create table our_staff (
   name          text not null,
   can           text not null check (can in ('everything', 'answer_customers')),
   passkey_since timestamptz,
+  -- The account that made this key. An address can move to another account, so only the key of this one opens our pages. It is no link: when
+  -- the account is gone, they stay closed until one of us says that the key is lost.
+  passkey_of    text,
   added_by      text not null,
   added_at      timestamptz not null default now(),
   removed_at    timestamptz
@@ -901,13 +904,15 @@ create trigger fee_rule_stays before update or delete on fee_rule
 -- stands from which day the next ones count, and what we said about them.
 create table terms_change (
   starts_on date primary key,
+  -- One that was taken back is gone, and the right one can begin on the same day. Its letters are about this one, so they count as new.
+  id        uuid not null unique default gen_random_uuid(),
   changes   text[] not null check (cardinality(changes) between 1 and 12),
   told_at   timestamptz not null,
   added_by  text not null,
   check (starts_on >= (told_at at time zone 'UTC')::date + 29)
 );
 alter table terms_change enable row level security;
-grant select (starts_on, changes) on terms_change to eb_app;
+grant select (id, starts_on, changes) on terms_change to eb_app;
 grant select, insert, delete on terms_change to eb_system;
 create policy system_all on terms_change for all to eb_system using (true) with check (true);
 create policy public_read on terms_change for select to eb_app using (true);
@@ -969,6 +974,9 @@ create table roastery (
   held_at                       timestamptz,
   -- The day on which it was gone. Whoever comes back signs again, and begins with the fees that are on offer then.
   left_at                       timestamptz,
+  -- Somebody else has it since then: a hand-over, or a license after it had left. What was signed, earned and sold before is not theirs.
+  -- Null: whoever began it has it still.
+  owner_since                   timestamptz,
   -- A shop can switch it off, for example because people take their bags from an open shelf.
   rings_here                    boolean not null default true,
   -- They roast after closing, so we ask "Did you roast today?" at nine and not at six.
@@ -1108,6 +1116,8 @@ begin
     (select a.fee_plan_id from roastery_fee_assignment a
       where a.roastery_id = new.roastery_id and a.id <> new.id and a.starts_at <= on_day
         and (a.ends_at is null or a.ends_at > on_day)
+        -- A shop that has left and comes back begins anew.
+        and a.starts_at > coalesce((select r.left_at from roastery r where r.id = new.roastery_id), '-infinity')
       order by a.starts_at desc limit 1),
     (select p.id from fee_plan p where p.family = 'standard' and p.starts_at is null)), on_day) into other_plan;
   if (new.told_at is null or on_day < new.told_at + interval '30 days')
@@ -1325,6 +1335,8 @@ create policy job_read on roastery_license for select to eb_numbers using (true)
 -- a shop that has not signed it takes no new orders.
 create table agreement_version (
   version    text primary key,
+  -- As in `terms_change`.
+  id         uuid not null unique default gen_random_uuid(),
   starts_on  date not null unique,
   -- the full text
   file_key   text not null,
@@ -1615,9 +1627,13 @@ begin
       ('address', concat_ws(', ', old.street, old.city, old.region, old.postal_code),
                   concat_ws(', ', new.street, new.city, new.region, new.postal_code))) c (field, before, after)
     where c.before is distinct from c.after
-    on conflict (listing_id, field) where status = 'waiting'
+    on conflict (listing_id, field, already_live) where status = 'waiting'
       do update set new_value = excluded.new_value, asked_by = excluded.asked_by;
   end if;
+  -- What they had wished for before this is not wanted anymore.
+  delete from page_change c where c.listing_id = new.id and c.status = 'waiting' and not c.already_live
+    and ((c.field = 'name' and old.name is distinct from new.name) or (c.field = 'phone' and old.phone is distinct from new.phone)
+      or (c.field = 'address' and (old.street, old.city, old.postal_code) is distinct from (new.street, new.city, new.postal_code)));
   return new;
 end $$;
 
@@ -1790,7 +1806,8 @@ create table page_change (
   decided_by   text,
   check ((status = 'waiting') = (decided_at is null))
 );
-create unique index page_change_waiting_idx on page_change (listing_id, field) where status = 'waiting';
+-- One that they wish for, and one that stands on the page already and nobody of us has checked.
+create unique index page_change_waiting_idx on page_change (listing_id, field, already_live) where status = 'waiting';
 create index page_change_listing_idx on page_change (listing_id);
 alter table page_change enable row level security;
 grant select on page_change to eb_app;
@@ -2472,7 +2489,11 @@ create table roast_extra_line (
   added_by   text not null,
   created_at timestamptz not null default now(),
   -- What else goes into a roast besides the orders from here: their own website, standing wholesale orders, the shelf.
-  place      text not null default 'shelf' check (place in ('website', 'wholesale', 'shelf'))
+  place      text not null default 'shelf' check (place in ('website', 'wholesale', 'shelf')),
+  -- Somebody has said that it is roasted, and for which day. Until then it can go into another roast.
+  roasted_on      date,
+  said_roasted_at timestamptz,
+  constraint roast_extra_line_roasted_check check ((roasted_on is null) = (said_roasted_at is null))
 );
 create unique index roast_extra_line_once_idx on roast_extra_line (roast_id, product_id, place);
 create index roast_extra_line_product_idx on roast_extra_line (product_id);
@@ -2925,6 +2946,8 @@ create table orders (
   tax_filed_by          text not null default 'roastery' check (tax_filed_by in ('roastery', 'eightblocks')),
   -- The rate this order was taxed at. Rates change on January 1 and July 1, and a refund gives back the old one.
   tax_rate_bps          integer check (tax_rate_bps between 0 and 2000),
+  -- The customer could not have picked it up, so the postage was taxed with the coffee (`taxesPostage`).
+  postage_is_taxed      boolean not null default false,
   -- Who pays the next label when the customer does not: the shop after a closed door, we after a mistake of the mail. Null: the customer
   -- has paid the postage, or the shop ships for free.
   label_on              text check (label_on in ('roastery', 'platform')),
@@ -3110,6 +3133,7 @@ create table order_item (
 create index order_item_order_idx on order_item (order_id);
 create index order_item_variant_idx on order_item (product_variant_id);
 create index order_item_roast_idx on order_item (roast_id) where roast_id is not null;
+create index order_item_roasted_idx on order_item (roasted_on) where roasted_on is not null;
 create index order_item_instead_of_idx on order_item (instead_of_id) where instead_of_id is not null;
 alter table order_item enable row level security;
 grant select on order_item to eb_app;
@@ -3276,7 +3300,6 @@ create table points_ledger (
     'invited')),
   order_id   uuid references orders (id),
   created_at timestamptz not null default now(),
-  expires_at timestamptz,
   -- What one of us wrote beside points that were added by hand.
   note       text check (char_length(note) <= 200)
 );
@@ -3450,7 +3473,8 @@ create table payout (
   tries              integer not null default 1 check (tries between 1 and 20),
   -- A payout is one for its period and its bank. One without a bank counts as the same as another one without, or there could be two of
   -- them for the same week.
-  constraint payout_once unique nulls not distinct (roastery_id, kind, period_start, stripe_account_id),
+  -- It is known by its last day: April, the second quarter and a week of April can begin on the same one.
+  constraint payout_once unique nulls not distinct (roastery_id, kind, period_end, stripe_account_id),
   check (period_end >= period_start)
 );
 alter table payout enable row level security;
@@ -3682,11 +3706,12 @@ create table refund (
   amount_cents        integer not null check (amount_cents > 0),
   reason              text not null check (reason in (
     'cancelled', 'cannot_make', 'moved', 'problem', 'taste', 'not_arrived', 'goodwill',
-    'batch_stopped', 'charged_twice', 'discount', 'became_pickup', 'gift_unanswered')),
+    'batch_stopped', 'charged_twice', 'discount', 'became_pickup', 'gift_unanswered', 'dispute')),
   stripe_refund_id    text unique,
   -- waiting: decided, and Stripe has not confirmed it yet. It counts as money that went back, so a second refund cannot use it, and the
-  -- customer reads "We are sending it" (FLOWS.md, part 6).
-  status              text not null default 'waiting' check (status in ('waiting', 'sent', 'arrived', 'failed')),
+  -- customer reads "We are sending it" (FLOWS.md, part 6). by_their_bank: they went there, and we lost. We have sent nothing, and the order, the shop's
+  -- numbers and the state's form know it all the same.
+  status              text not null default 'waiting' check (status in ('waiting', 'sent', 'arrived', 'failed', 'by_their_bank')),
   -- the day we tell the customer
   statement_by        date not null,
   created_by          text not null,
@@ -3701,6 +3726,8 @@ create table refund (
   ours_cents          integer not null default 0 check (ours_cents >= 0),
   tax_cents           integer not null default 0 check (tax_cents >= 0),
   shipping_cents      integer not null default 0 check (shipping_cents >= 0),
+  -- So much of the postage has bought a label already, and the shop was at fault: it comes off its payout, and so off its numbers.
+  postage_on_shop_cents integer not null default 0 check (postage_on_shop_cents between 0 and shipping_cents),
   -- Null: from the first payment. Else from the postage that was paid later.
   postage_payment_id  uuid,
   -- The shop's mistake costs it what it got for the bag, not the price on the shelf. Our commission comes back to it, and we carry the card
@@ -3724,7 +3751,7 @@ create table refund (
   constraint refund_adds_up check (amount_cents = coffee_cents - ours_cents + tax_cents + shipping_cents),
   constraint refund_of_postage_only check (postage_payment_id is null or (coffee_cents = 0 and ours_cents = 0 and tax_cents = 0)),
   constraint refund_fees_back check (fee_back_cents + card_fee_back_cents <= coffee_cents
-    and (undoes_sale or fee_back_cents + card_fee_back_cents = 0)),
+    and (undoes_sale or fee_back_cents + card_fee_back_cents + postage_on_shop_cents = 0)),
   constraint refund_came_back check ((status = 'failed') = (came_back_at is not null)),
   constraint refund_other_way check ((other_way_at is null and other_way_by is null and other_way_how is null)
     or (status = 'failed' and other_way_at is not null and other_way_by is not null and other_way_how is not null))
@@ -3848,9 +3875,12 @@ create table batch_stop_order (
   order_id      uuid not null references orders (id),
   bags          integer not null check (bags > 0),
   read_at       timestamptz,
-  choice        text check (choice in ('new_bag', 'refund', 'settled')),
+  -- 'settled': they had their money or a new bag before. 'other_roast': their bag was moved to another roast, or nobody can make it now.
+  choice        text check (choice in ('new_bag', 'refund', 'settled', 'other_roast')),
   chosen_by     text check (chosen_by in ('customer', 'time')),
   chosen_at     timestamptz,
+  -- A tablet without a signal did not know of the stop, and gave the bag away after it. So it is with them, and did not stay in the shop.
+  left_all_the_same boolean not null default false,
   primary key (batch_stop_id, order_id),
   check ((choice is null) = (chosen_at is null))
 );
@@ -3896,6 +3926,8 @@ create table bank_dispute (
   id                uuid primary key default gen_random_uuid(),
   checkout_id       uuid not null references checkout (id),
   order_id          uuid references orders (id),
+  -- Null: the first payment, with all its orders. Else the postage that was paid later, and the coffee has nothing to do with it.
+  postage_payment_id uuid,
   stripe_dispute_id text not null unique,
   amount_cents      integer not null check (amount_cents > 0),
   reason            text not null,
@@ -4190,6 +4222,8 @@ create policy customer_read on postage_payment for select to eb_app
   and (o.user_id = (select app_user_id()) or o.checkout_id = (select app_checkout_id()))));
 create trigger not_for_a_test_order before insert on postage_payment for each row execute function not_for_a_test_order();
 alter table refund add constraint refund_postage_payment_id_fkey foreign key (postage_payment_id) references postage_payment (id);
+alter table bank_dispute add constraint bank_dispute_postage_payment_id_fkey foreign key (postage_payment_id) references postage_payment (id);
+create index bank_dispute_postage_idx on bank_dispute (postage_payment_id) where postage_payment_id is not null;
 
 -- The mail weighs and measures boxes, and takes the difference to what the label said from our balance at the label service
 -- (https://support.easypost.com/hc/en-us/articles/360054382851-USPS-Automated-Package-Verification-APV). We carry it. A shop whose boxes
@@ -4312,7 +4346,13 @@ create table subscription (
   -- What they said yes to. A higher price counts from the turn after the one in which we said it.
   unit_cents         integer not null check (unit_cents > 0),
   shipping_cents     integer not null default 0 check (shipping_cents >= 0),
-  paused_because     text check (paused_because in ('customer', 'card', 'coffee_gone', 'way_gone')),
+  -- A higher one that we have said, and the day of the rhythm after which it counts.
+  next_unit_cents    integer check (next_unit_cents > 0),
+  next_shipping_cents integer check (next_shipping_cents >= 0),
+  next_after         date,
+  constraint subscription_next_price check (num_nulls(next_unit_cents, next_shipping_cents, next_after) in (0, 3)),
+  -- way, grind, address: what they had chosen is not possible anymore
+  paused_because     text check (paused_because in ('customer', 'card', 'coffee_gone', 'way', 'grind', 'address')),
   stopped_because    text check (stopped_because in ('customer', 'us', 'shop_left', 'coffee_gone')),
   constraint subscription_person foreign key (user_id) references auth_user (id),
   check (fulfillment <> 'shipping' or address_id is not null),
@@ -4333,7 +4373,7 @@ alter table subscription enable row level security;
 -- the number of the card at the payment company.
 grant select (id, user_id, roastery_id, product_variant_id, quantity, grind, every_weeks, fulfillment, address_id, status,
   paused_until, agreed_terms, agreed_at, stopped_at, name, card_brand, card_last4, anchor_on, unit_cents, shipping_cents,
-  paused_because, stopped_because) on subscription to eb_app;
+  paused_because, stopped_because, next_unit_cents, next_shipping_cents, next_after) on subscription to eb_app;
 grant select, insert, update, delete on subscription to eb_system;
 create policy system_all on subscription for all to eb_system using (true) with check (true);
 create policy own_read on subscription for select to eb_app using (user_id = (select app_user_id()));
@@ -5206,6 +5246,8 @@ create table wholesale_order_line (
   -- counts.
   roasted_on      date,
   said_roasted_at timestamptz,
+  -- The roast that has made it. Its order can go on into another one, with the coffees that are not done yet.
+  made_in         uuid references roast (id),
   -- It came off the invoice because of this one. So it comes off once, also if the same roast is stopped twice.
   stop_id         uuid references batch_stop (id),
   unique (order_id, coffee_id),
@@ -5213,6 +5255,7 @@ create table wholesale_order_line (
 );
 create index wholesale_order_line_coffee_idx on wholesale_order_line (coffee_id);
 create index wholesale_order_line_product_idx on wholesale_order_line (product_id) where product_id is not null;
+create index wholesale_order_line_made_in_idx on wholesale_order_line (made_in) where made_in is not null;
 create index wholesale_order_line_stop_idx on wholesale_order_line (stop_id) where stop_id is not null;
 alter table wholesale_order_line enable row level security;
 grant select on wholesale_order_line to eb_app;
@@ -5253,6 +5296,8 @@ create table wholesale_bill_part (
   roastery_id    uuid not null references roastery (id),
   coffee_cents   integer not null check (coffee_cents >= 0),
   tax_cents      integer not null,
+  -- The part of the tax that we send to the state, as each order on it says. The roaster sends the rest.
+  our_tax_cents  integer not null,
   fee_cents      integer not null,
   card_fee_cents integer not null check (card_fee_cents >= 0),
   primary key (bill_id, roastery_id),
@@ -6644,7 +6689,7 @@ create function app_order_amounts(shop uuid, since date, until date, by_day text
                  status text, fulfillment text, subtotal_cents integer,
                  shipping_cents integer, tax_cents integer, discount_cents integer, total_cents integer,
                  acquisition text, order_seq text, fee_cents integer, card_fee_cents integer,
-                 postage_cents integer, new_bag boolean)
+                 postage_cents integer, new_bag boolean, taxed_postage_cents integer)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
@@ -6658,7 +6703,7 @@ create function app_order_amounts(shop uuid, since date, until date, by_day text
            t.card_fee_cents - gone.card_fee,
            (select sum(s.postage_cents)::int from shipment s
              where s.order_id = o.id and s.postage_paid_by = 'roastery' and s.status <> 'cancelled'),
-           o.new_bag_on is not null
+           o.new_bag_on is not null, case when o.postage_is_taxed then o.shipping_cents - gone.shipping else 0 end
     from orders o
     join roastery r on r.id = o.roastery_id
     left join order_transfer t on t.order_id = o.id
@@ -6706,12 +6751,16 @@ grant execute on function app_order_bags(uuid, date, date, text) to eb_app, eb_n
 -- The sale is undone, whichever way the money finds its customer.
 create function app_order_refunds(shop uuid, since date, until date, by_day text default 'handed_over')
   returns table (order_id uuid, on_day date, coffee_cents integer, tax_cents integer, tax_filed_by text,
-                 fee_back_cents integer, card_fee_back_cents integer)
+                 fee_back_cents integer, card_fee_back_cents integer, postage_on_shop_cents integer,
+                 taxed_postage_cents integer)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
     select f.order_id, (f.created_at at time zone r.timezone)::date, f.coffee_cents, f.tax_cents, o.tax_filed_by,
-           f.fee_back_cents, f.card_fee_back_cents
+           f.fee_back_cents, f.card_fee_back_cents, f.postage_on_shop_cents,
+           -- The tax goes back with the bags, also that on the postage (`refundFor`). So the postage leaves the form in the same parts.
+           case when o.postage_is_taxed and o.subtotal_cents > 0
+             then round(o.shipping_cents::numeric * f.coffee_cents / o.subtotal_cents)::int else 0 end
     from refund f
     join orders o on o.id = f.order_id
     join roastery r on r.id = o.roastery_id
@@ -6758,7 +6807,8 @@ revoke all on function files_sales_tax_every(uuid) from public;
 grant execute on function files_sales_tax_every(uuid) to eb_system;
 
 -- Who bought here, for "who comes back" (Web 15.7): a person is a fingerprint of the email, the same one that their own list gives, so
--- somebody who buys at both places is one person. The shop reads the name only of people it brought.
+-- somebody who buys at both places is one person. The shop reads the name only of people it brought, and only whoever may write to them: no
+-- accountant, none of us, and no job.
 create function app_order_people(shop uuid, since date)
   returns table (order_id uuid, on_day date, person text, name text, brought_by text, follows boolean)
   language sql stable security definer
@@ -6766,7 +6816,8 @@ create function app_order_people(shop uuid, since date)
   as $$
     select o.id, app_order_day('handed_over', null, t.released_at, r.timezone),
            md5(lower(k.email::text) || shop::text),
-           case when o.acquisition = 'roastery' then coalesce(o.pickup_name, o.ship_to ->> 'recipient') end,
+           case when o.acquisition = 'roastery' and shop = any (app_roastery_ids('manager'))
+             then coalesce(o.pickup_name, o.ship_to ->> 'recipient') end,
            o.acquisition,
            exists (select 1 from roastery_follow f where f.roastery_id = shop and f.customer_id = o.customer_id)
     from orders o
@@ -7074,8 +7125,7 @@ create function signature_that_counts(p_roastery uuid) returns setof roastery_ag
     select g.* from roastery_agreement g join roastery r on r.id = g.roastery_id
     where g.roastery_id = p_roastery
       and g.signed_at >= coalesce(r.left_at, '-infinity')
-      and g.signed_at >= coalesce(
-        (select max(t.accepted_at) from ownership_transfer t where t.roastery_id = r.id), '-infinity')
+      and g.signed_at >= coalesce(r.owner_since, '-infinity')
     order by g.signed_at desc limit 1
   $$;
 

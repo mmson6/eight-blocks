@@ -3,7 +3,6 @@ import { tellAt } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import type { PlainDate } from "../../shared/plain-date";
-import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { goesOutOn } from "../../wholesale/on-its-way";
 import { allOf, oneByOne } from "../one-by-one";
@@ -12,7 +11,7 @@ import type { WholesaleOrder } from "./book";
 import { isAllOver } from "./over";
 import { planRegular, waitForAnother } from "./plan-regular";
 import { daysOf, roastsWithAll, suppliersOf } from "./sheet";
-import { ANSWER_DAYS, endOrder, placeAsked, tellCompany, tellShopAsked } from "./steps";
+import { ANSWER_DAYS, endOrder, placeAsked, tellCompany, tellShopAsked, whyNot } from "./steps";
 
 // What happens to orders of businesses without anybody pressing a button (docs/JOBS_AND_MESSAGES.md): the next turn of regular
 // ones, roasts that are moved or called off, and questions that nobody answers.
@@ -175,12 +174,6 @@ async function waitedTooLong(tx: Tx, order: WholesaleOrder, now: Date): Promise<
   await tellShopAsked(tx, order.id, true);
 }
 
-/** Why there is nothing this time (`placeAsked`), in the words of an order that ended. */
-const WHY_NOT: Readonly<Partial<Record<Refused["code"], string>>> = {
-  shop_paused: "shop_away",
-  roast_closed: "no_roast",
-};
-
 /** "We email you the day before each cutoff" (Web 13.12), with what it costs. From now on the price stands. */
 async function tellBefore(tx: Tx, order: WholesaleOrder, now: Date): Promise<void> {
   const [shop] = await tx.shopping.shops([order.shopId]);
@@ -191,10 +184,10 @@ async function tellBefore(tx: Tx, order: WholesaleOrder, now: Date): Promise<voi
   try {
     await placeAsked(tx, order, { now });
   } catch (error) {
-    if (!(error instanceof Refused)) throw error;
+    const why = whyNot(error);
     const regular = order.regularId ? await tx.wholesale.regular(order.regularId) : null;
-    const isGone = error.code === "sold_out" && regular !== null && (await isAllOver(tx, regular));
-    const because = isGone ? "gone" : (WHY_NOT[error.code] ?? "sold_out");
+    const isGone = why === "sold_out" && regular !== null && (await isAllOver(tx, regular));
+    const because = isGone ? "gone" : why;
     await endOrder(tx, order, { by: "clock", because, now });
     await tellCompany(tx, "business_called_off", { orderId: order.id });
     if (regular && isGone) await waitForAnother(tx, regular);

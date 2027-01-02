@@ -134,13 +134,30 @@ export async function openAccount(
     status: "open",
     pays: terms.pays,
     payDays: terms.pays === "delivery" ? terms.payDays : null,
-    rates: { ...offer.rates, firstUntil: addMonths(today, offer.rates.firstMonths) },
-    openedAt: account.openedAt ?? now,
+    // One that is opened again keeps its own. Its first months were over, or go on.
+    ...(account.openedAt
+      ? {}
+      : { rates: { ...offer.rates, firstUntil: addMonths(today, offer.rates.firstMonths) }, openedAt: now }),
     endedAt: null,
   });
   const waiting = await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] });
   // An event has a yes of its own, because the roaster looks at the day and the bags.
-  for (const order of waiting) if (order.kind !== "event") await placeAsked(tx, order, { now });
+  for (const order of waiting) {
+    if (order.kind === "event") continue;
+    try {
+      await placeAsked(tx, order, { now });
+    } catch (error) {
+      // Its coffee has sold out meanwhile, for example. The yes to the business stays a yes.
+      await endOrder(tx, order, { by: "clock", because: whyNot(error), now });
+      await tellCompany(tx, "business_called_off", { orderId: order.id });
+    }
+  }
+}
+
+/** Why there is no place for it now (`placeAsked`), in the words of an order that ended. Every other mistake goes on. */
+export function whyNot(error: unknown): "shop_away" | "no_roast" | "sold_out" {
+  if (!(error instanceof Refused)) throw error;
+  return error.code === "shop_paused" ? "shop_away" : error.code === "roast_closed" ? "no_roast" : "sold_out";
 }
 
 /**

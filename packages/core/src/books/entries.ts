@@ -122,8 +122,8 @@ export interface RefundMoney {
    * shop did nothing wrong and keeps its money, and we pay.
    */
   readonly undone: { readonly commission: Cents; readonly cardFee: Cents } | null;
-  /** The label was bought already, so the postage is gone. Whoever was at fault carries it. */
-  readonly postageIsSpent: boolean;
+  /** So much of the postage has bought a label, and is gone. Whoever was at fault carries it. */
+  readonly postageSpent: Cents;
 }
 
 export function refundPaid(r: RefundMoney): Entry {
@@ -133,8 +133,8 @@ export function refundPaid(r: RefundMoney): Entry {
       stripe_clearing: -r.amount,
       promo_expense: points - r.ours,
       points_liability: -points,
-      refund_expense: r.coffee + r.tax + (r.postageIsSpent ? r.shipping : 0),
-      postage_payable: r.postageIsSpent ? 0 : r.shipping,
+      refund_expense: r.coffee + r.tax + r.postageSpent,
+      postage_payable: r.shipping - r.postageSpent,
     });
   }
   const fromShop = r.coffee - r.undone.commission - r.undone.cardFee;
@@ -142,11 +142,11 @@ export function refundPaid(r: RefundMoney): Entry {
     stripe_clearing: -r.amount,
     promo_expense: points - r.ours,
     points_liability: -points,
-    roastery_payable: fromShop + (r.postageIsSpent ? r.shipping : 0),
+    roastery_payable: fromShop + r.postageSpent,
     [taxAccount(r.taxFiledBy)]: r.tax,
     commission_revenue: r.undone.commission,
     processing_fees: r.undone.cardFee,
-    postage_payable: r.postageIsSpent ? 0 : r.shipping,
+    postage_payable: r.shipping - r.postageSpent,
   });
 }
 
@@ -189,6 +189,16 @@ export function labelBought(o: {
   });
 }
 
+/**
+ * A label is given back, and the customer had their postage back before. What it has cost comes back to whoever carried that: the shop, if the sale
+ * was undone.
+ */
+export const postageWasCarried = (amount: Cents, by: "roastery" | "platform"): Entry =>
+  entry("label_cancelled", {
+    postage_payable: amount,
+    [by === "roastery" ? "roastery_payable" : "refund_expense"]: -amount,
+  });
+
 /** The mail found another weight or size than the label said, and we carry the difference. Below zero: it was less. */
 export const labelCorrected = (more: Cents): Entry =>
   entry("label_corrected", { our_bank: -more, postage_difference: more });
@@ -204,21 +214,13 @@ export const taxPayoutSent = (amount: Cents): Entry =>
 export const disputeMoved = (moved: Cents): Entry =>
   entry("dispute", { stripe_clearing: moved, dispute_costs: -moved });
 
-/**
- * We lost, and the shop was at fault: the sale is undone as if we had paid the money back. What the bank took is
- * booked already, so here it only finds out whose cost it is.
- */
-export function disputeOnShop(
-  money: Omit<RefundMoney, "undone"> & { readonly undone: NonNullable<RefundMoney["undone"]> },
-): Entry {
-  const { lines } = refundPaid(money);
-  return {
-    kind: "dispute",
-    lines: lines.map((l) =>
-      l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
-    ),
-  };
-}
+/** Their bank gave it to them, and not we. What the bank took is booked already, so here it only finds out whose cost it is. */
+export const byTheirBank = ({ lines }: Entry): Entry => ({
+  kind: "dispute",
+  lines: lines.map((l) =>
+    l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
+  ),
+});
 
 /** What a refund took from a shop, and what we had given up for it. */
 const TAKEN_FROM_THE_SHOP: readonly Account[] = [
@@ -242,7 +244,7 @@ export function onUsInstead(taken: readonly Entry[]): Entry {
     for (const l of lines) {
       if (!TAKEN_FROM_THE_SHOP.includes(l.account)) continue;
       add(l.account, -l.amount);
-      add(kind === "refund" ? "refund_expense" : "postage_difference", l.amount);
+      add(kind.startsWith("label") ? "postage_difference" : "refund_expense", l.amount);
     }
   }
   return entry("correction", sums);
@@ -274,16 +276,18 @@ export const pointsCounted = (more: Cents): Entry =>
 export interface InvoicePart {
   readonly coffee: Cents;
   readonly tax: Cents;
+  /** The part of it that we send to the state. The roaster sends the rest. */
+  readonly ourTax: Cents;
   /** Our commission. */
   readonly fee: Cents;
   readonly cardFee: Cents;
-  readonly taxFiledBy: "roastery" | "eightblocks";
 }
 export const invoicePaid = (p: InvoicePart): Entry =>
   entry("invoice_paid", {
     stripe_clearing: p.coffee + p.tax,
     roastery_payable: -(p.coffee - p.fee - p.cardFee),
-    [taxAccount(p.taxFiledBy)]: -p.tax,
+    sales_tax_payable: -p.ourTax,
+    sales_tax_for_shops: -(p.tax - p.ourTax),
     commission_revenue: -p.fee,
     processing_fees: -p.cardFee,
   });

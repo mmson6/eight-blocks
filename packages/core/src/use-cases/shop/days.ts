@@ -9,8 +9,9 @@ import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
 import { timesOn } from "../orders/moving";
 import type { Member } from "../orders/shop";
-import type { Tx } from "../tx";
+import type { By, Tx } from "../tx";
 import { asPerson, lookAtCoffee, publish, type ShopToolDeps } from "./coffees";
+import { laterAtTheDoor } from "./other-days";
 
 // Roast days, days off and the roaster (docs/OWNERS.md, part 5). A roast that has orders keeps its times, because
 // customers have read them. The empty ones are made anew after every change.
@@ -328,26 +329,41 @@ export const makeAddDaysOff =
       const waiting = await tx.days.waitingPast(m.shopId, off.from);
       await tx.days.unplan(touched.map((r) => r.id));
       const id = await tx.days.addOff(m.shopId, off);
-      const longer = daysBetween(off.from < today ? today : off.from, off.until) + 1;
-      const open = openDaysOf(await shopAt(tx, m.shopId));
-      for (const orderId of waiting) {
-        const order = await tx.orders.get({ id: orderId });
-        if (!order.holdUntil) continue;
-        await tx.orders.step(order, {
-          to: may(order, "extend_hold", "us", now),
-          event: "hold_extended",
-          at: now,
-          by: { kind: "roastery_member", userId: m.userId },
-          change: { holdUntil: nextOpenDay(addDays(order.holdUntil, longer), open) },
-        });
-        await tx.outbox.add({
-          kind: "email",
-          email: "ready",
-          about: { orderId, again: "longer", at: now.toISOString() },
-        });
-      }
+      const from = off.from < today ? today : off.from;
+      const changed = await shopAt(tx, m.shopId);
+      await stillThere(tx, changed, waiting, {
+        why: "longer",
+        days: daysBetween(from, off.until) + 1,
+        m,
+        now,
+      });
+      await laterAtTheDoor(tx, changed, { from, until: off.until }, { by: byMember(m), now });
       return { id };
     });
+
+const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId });
+/** These bags wait on the shelf. So many days longer, and never until a day on which nobody can come. */
+async function stillThere(
+  tx: Tx,
+  shop: MenuShop,
+  orderIds: readonly string[],
+  o: { readonly why: "longer" | "hours"; readonly days: number; readonly m: Member; readonly now: Date },
+): Promise<void> {
+  const { now } = o;
+  for (const orderId of orderIds) {
+    const order = await tx.orders.get({ id: orderId });
+    if (!order.holdUntil) continue;
+    await tx.orders.step(order, {
+      to: may(order, "extend_hold", "us", now),
+      event: "hold_extended",
+      at: now,
+      by: byMember(o.m),
+      change: { holdUntil: nextOpenDay(addDays(order.holdUntil, o.days), openDaysOf(shop)) },
+    });
+    const about = { orderId, again: o.why, at: now.toISOString() };
+    await tx.outbox.add({ kind: "email", email: "ready", about });
+  }
+}
 
 export const makeDeleteDaysOff =
   ({ unit, clock }: ShopToolDeps) =>
@@ -357,9 +373,17 @@ export const makeDeleteDaysOff =
       await again(tx, await shopAt(tx, m.shopId), clock.now());
     });
 
-/** New opening hours can move the first pickup. Asked after every change of them. */
-export const hoursChanged = async (tx: Tx, shopId: string, now: Date): Promise<void> =>
-  again(tx, await shopAt(tx, shopId), now);
+/** Other hours every week from now on: for what is planned, for what waits for its roast, and for what stands on the shelf. */
+export async function hoursChanged(tx: Tx, m: Member, now: Date): Promise<void> {
+  const shop = await shopAt(tx, m.shopId);
+  await again(tx, shop, now);
+  // Without a counter nobody comes, and whoever has a bag there knows the hours that they have read.
+  if (!shop.pickup || shop.hours.length === 0) return;
+  const today = localTime(now, shop.timeZone).day;
+  const all = { from: today, until: addDays(today, LONGEST_BREAK_DAYS) };
+  await laterAtTheDoor(tx, shop, all, { by: byMember(m), now });
+  await stillThere(tx, shop, await tx.days.waitingPast(m.shopId, today), { why: "hours", days: 0, m, now });
+}
 
 export const makeSaveMachine =
   ({ unit }: ShopToolDeps) =>

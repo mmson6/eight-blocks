@@ -217,7 +217,11 @@ export function ChangeRegular({
             ]}
           />
         ) : wish.get !== o.get ? (
-          <Note kind="look" title={w.wayIsOver(w.shortShop(o.coffee.shop.name), o.get).title} live={false}>
+          <Note
+            kind="look"
+            title={w.wayIsOver("way", w.shortShop(o.coffee.shop.name), o.get).title}
+            live={false}
+          >
             {wish.get === "pickup" ? "From now on you pick it up there." : "From now on it comes by mail."}
           </Note>
         ) : null}

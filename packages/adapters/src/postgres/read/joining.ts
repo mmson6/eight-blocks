@@ -11,6 +11,7 @@ import {
   leavesNow,
   localTime,
   lookedAtBy,
+  missingToSign,
   NotFound,
   newestOf,
   openingDays,
@@ -331,7 +332,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           .orderBy("signed_at", "desc")
           .limit(1)
           .executeTakeFirst();
-        const { offer, rates, laterFirst } = await feesToSign(tx, s);
+        const { offer, rates, laterFirst } = await feesToSign(tx, s, now);
         const pricing = s.plan ? (await tx.shopping.plans([s.id])).get(s.id) : undefined;
         const fees = pricing ? feesFrom(pricing, now) : null;
         const ratesOf = (plan: FeePlan) => ({
@@ -350,6 +351,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           changes: signed && signed.version !== newest.version ? newest.changes : [],
           fileKey: newest.file_key,
           legalName: s.legalName,
+          missing: missingToSign(s),
           offer,
           rates,
           laterFirst,
@@ -391,6 +393,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           .executeTakeFirst();
         return {
           ready: s.bank.canBePaid,
+          isDisputed: await tx.claims.isOpenFor(at.shopId),
           last4: r?.bank_last4 ?? null,
           waiting: await tx.setups.waitingMoney(at.shopId),
           next: { by: addDays(arrives, -3), arrives },

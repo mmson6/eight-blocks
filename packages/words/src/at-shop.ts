@@ -144,7 +144,7 @@ export function wantsForIt(
   o: Pick<AtShop, "called" | "customer" | "gift"> & {
     readonly stop: {
       readonly told: boolean;
-      readonly choice: "new_bag" | "refund" | "settled" | null;
+      readonly choice: "new_bag" | "refund" | "settled" | "other_roast" | null;
     } | null;
     readonly items: readonly { readonly quantity: number; readonly stopped: boolean }[];
   },
@@ -156,6 +156,7 @@ export function wantsForIt(
     new_bag: `${first} gets ${newBags(Math.max(1, bags))} for it`,
     refund: `${first} took the money for it`,
     settled: `${first} got something for it before`,
+    other_roast: `${first} does not get it from this roast anymore`,
     open: `${first} knows it, and chooses: ${bags > 1 ? "new bags" : "a new bag"} or the money`,
   }[o.stop?.choice ?? "open"];
 }

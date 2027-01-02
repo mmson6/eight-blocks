@@ -34,7 +34,7 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm lint
       # Only Mike puts the label "large change" on a pull request. It counts from the next push on. Dependabot changes no code of ours.
-      # Each piece of the overhaul was asked this when it went into the branch `overhaul` (docs/OVERHAUL.md).
+      # The overhaul of January 2027 comes as one pull request, and each piece of it was reviewed on its own. This exception goes with its branch.
       - name: Small, and reviewed by somebody else
         if: >-
           github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.head_ref != 'overhaul'

@@ -24,7 +24,10 @@ export function ourProblemStore(trx: Scoped): OurProblems {
           .selectFrom("refund")
           .select(["id", "order_id"])
           .where("problem_report_id", "=", reportId)
-          .where("undoes_sale", "=", true)
+          // A new bag that was wrong as well: the first sale stands, and what the shop had got for the new one went back with this refund.
+          .where(
+            sql<boolean>`(undoes_sale or exists (select 1 from journal_entry j where j.ref = refund.id::text and j.kind = 'new_bag'))`,
+          )
           .orderBy("created_at")
           .execute();
         const { rows } = await sql<{ orderId: string; price: number; got: number }>`
@@ -44,7 +47,12 @@ export function ourProblemStore(trx: Scoped): OurProblems {
         if (carried.refunds.length > 0) {
           await trx
             .updateTable("refund")
-            .set({ undoes_sale: false, fee_back_cents: 0, card_fee_back_cents: 0 })
+            .set({
+              undoes_sale: false,
+              fee_back_cents: 0,
+              card_fee_back_cents: 0,
+              postage_on_shop_cents: 0,
+            })
             .where(
               "id",
               "in",
@@ -284,12 +292,13 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
         await trx.updateTable("bank_dispute").set({ cost_on: on }).where("id", "=", id).execute();
       }),
 
-    isWithBank: (checkoutId) =>
+    isWithBank: (checkoutId, postageId) =>
       asSystem(trx, async () => {
         const d = await trx
           .selectFrom("bank_dispute")
           .select("id")
           .where("checkout_id", "=", checkoutId)
+          .where("postage_payment_id", "is not distinct from", postageId ?? null)
           .where("status", "!=", "won")
           .executeTakeFirst();
         return d !== undefined;

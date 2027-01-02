@@ -108,7 +108,7 @@ function ofOrder(
     case "ship":
       return paths.ship(number);
     case "talk":
-      return paths.talk(number);
+      return paths.talk(number, asked("with") === "shop" ? "shop" : undefined);
     case "problem": {
       const of = PROBLEMS.find((p) => p === id);
       return of ? paths.problemOf(number, of, { item }) : paths.problem(number, item);

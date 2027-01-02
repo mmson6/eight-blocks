@@ -467,7 +467,7 @@ export const soldNothing = endpoint({
   body: z.object({
     place: OwnPlace,
     week: Day.optional(),
-    days: z.array(Day).max(100).optional(),
+    days: z.array(Day).max(366).optional(),
   }),
   answer: Done,
 });

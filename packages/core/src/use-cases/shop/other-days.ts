@@ -7,7 +7,7 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { type MenuShop, openDaysOf } from "../menu";
 import type { Member } from "../orders/shop";
-import type { OrderRecord, Tx } from "../tx";
+import type { By, OrderRecord, Tx } from "../tx";
 
 // One day that is not like the others (roasters 8.16): it closes earlier or later, opens later, stays closed, or only has a sentence for
 // whoever comes. Anybody on the shift can say so for today, because whoever stands there knows that the power is out.
@@ -21,6 +21,11 @@ export interface OtherHours {
   readonly opens: number | null;
   readonly closes: number | null;
   readonly note: string | null;
+}
+/** Both included. */
+interface Days {
+  readonly from: PlainDate;
+  readonly until: PlainDate;
 }
 export interface OtherDays {
   of(shopId: string, day: PlainDate): Promise<OtherDay | null>;
@@ -37,17 +42,14 @@ export interface OtherDays {
   allBags(shopId: string, day: PlainDate): Promise<readonly { readonly id: string }[]>;
   /** Boxes that should leave on this day. */
   boxesOn(shopId: string, day: PlainDate): Promise<number>;
-  /** Roasts that would be ready on this day, or that wait for the door since then. `planned`: their hour if every day were like the others. */
-  roastsReadyOn(
+  /** Roasts that would be ready in these days, or that wait for the door since then. `planned`: their hour if every day were like the others. */
+  roastsReadyIn(
     shopId: string,
-    day: PlainDate,
+    days: Days,
   ): Promise<readonly { readonly id: string; readonly planned: Date; readonly pickupFrom: Date }[]>;
   readyFrom(roastId: string, o: { readonly at: Date; readonly planned: Date }): Promise<void>;
-  /** Orders that are not ready yet, and for which the shop has named an hour of their own on this day. */
-  ownHoursOn(
-    shopId: string,
-    day: PlainDate,
-  ): Promise<readonly { readonly id: string; readonly readyBy: Date }[]>;
+  /** Orders that are not ready yet, and for which the shop has named an hour of their own in these days. */
+  ownHoursIn(shopId: string, days: Days): Promise<readonly { readonly id: string; readonly readyBy: Date }[]>;
 }
 /** What a page says before somebody presses: who has a bag there, who hears of it, and for whom it is the last day. */
 export interface OtherDayLook {
@@ -70,14 +72,50 @@ const shopAt = async (tx: Tx, id: string): Promise<MenuShop> => {
  * Nobody can come while the door is closed. What would be ready then is ready at the next hour at which somebody can, and whoever orders into that roast
  * from now on reads the same. As usual after all: at the hour that was planned.
  */
-async function waitForTheDoor(tx: Tx, shop: MenuShop, day: PlainDate): Promise<void> {
-  for (const { id, planned, pickupFrom } of await tx.otherDays.roastsReadyOn(shop.id, day)) {
-    const at = readyWhenOpen(shop, planned);
-    if (at.getTime() !== pickupFrom.getTime()) await tx.otherDays.readyFrom(id, { at, planned });
+async function waitForTheDoor(tx: Tx, shop: MenuShop, days: Days, now: Date): Promise<Later[]> {
+  const later: Later[] = [];
+  for (const { id, planned, pickupFrom: was } of await tx.otherDays.roastsReadyIn(shop.id, days)) {
+    // We never name an hour that is over, and one that we have named since then stays. Otherwise all of them would be late at once.
+    const at = readyWhenOpen(shop, planned > now ? planned : was);
+    if (at <= now || at.getTime() === was.getTime()) continue;
+    await tx.otherDays.readyFrom(id, { at, planned });
+    later.push({ roastId: id, was, at });
   }
-  for (const { id, readyBy } of await tx.otherDays.ownHoursOn(shop.id, day)) {
-    const at = readyWhenOpen(shop, readyBy);
-    if (at.getTime() !== readyBy.getTime()) await tx.orders.promise(id, at);
+  for (const { id, readyBy: was } of await tx.otherDays.ownHoursIn(shop.id, days)) {
+    const at = readyWhenOpen(shop, was);
+    if (at <= now || at.getTime() === was.getTime()) continue;
+    await tx.orders.promise(id, at);
+    later.push({ orderId: id, was, at });
+  }
+  return later;
+}
+type Later = ({ readonly roastId: string } | { readonly orderId: string }) & {
+  readonly was: Date;
+  readonly at: Date;
+};
+
+/** The shop has days off, or other hours from now on. What is not ready yet waits for the door, and whoever waits for it reads the new hour. */
+export async function laterAtTheDoor(
+  tx: Tx,
+  shop: MenuShop,
+  days: Days,
+  o: { readonly by: By; readonly now: Date },
+): Promise<void> {
+  for (const { was, at, ...of } of await waitForTheDoor(tx, shop, days, o.now)) {
+    if (at < was) continue;
+    const ids =
+      "orderId" in of
+        ? [of.orderId]
+        : (await tx.orders.ofRoast(of.roastId, ["placed", "scheduled", "roasted"]))
+            .filter(
+              (x) => x.fulfillment === "pickup" && !x.isTest && x.pickupFrom?.getTime() === at.getTime(),
+            )
+            .map((x) => x.id);
+    for (const id of ids) {
+      await tx.orders.note(id, "new_time", o.now, o.by, at.toISOString());
+      const about = { orderId: id, was: was.toISOString(), at: at.toISOString() };
+      await tx.outbox.add({ kind: "email", email: "new_time", about });
+    }
   }
 }
 
@@ -132,7 +170,7 @@ export function makeOtherDays({ unit, clock }: Deps) {
         // Closed on a day on which it is closed anyway, or only another sentence: nobody has to be told.
         if (isSameDoor(windowsOn(shop, day), windowsOn(changedShop, day))) return { people: 0 };
         const there = await bags(tx, m.shopId, day);
-        await waitForTheDoor(tx, changedShop, day);
+        await waitForTheDoor(tx, changedShop, { from: day, until: day }, now);
         for (const order of there) {
           // Nobody loses their last day because the shop is closed on it.
           if (order.holdUntil === day && isShorter(usual, windowsOn(changedShop, day)))
@@ -177,7 +215,7 @@ export function makeOtherDays({ unit, clock }: Deps) {
         const changedShop = await shopAt(tx, m.shopId);
         // Whoever has read that the door stays closed reads that it does not.
         if (isSameDoor(windowsOn(shop, day), windowsOn(changedShop, day))) return;
-        await waitForTheDoor(tx, changedShop, day);
+        await waitForTheDoor(tx, changedShop, { from: day, until: day }, now);
         for (const order of await bags(tx, m.shopId, day))
           await tx.outbox.add({
             kind: "email",

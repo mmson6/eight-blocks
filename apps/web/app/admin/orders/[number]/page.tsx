@@ -225,7 +225,7 @@ function steps(p: Payment): Step[] {
   ];
 }
 
-const About = ({ payment: { customer: c, talks, number, today } }: { readonly payment: Payment }) => (
+const About = ({ payment: { customer: c, talks, orders, today } }: { readonly payment: Payment }) => (
   <Stack gap={16}>
     <Panel>
       <Stack gap={4}>
@@ -259,7 +259,8 @@ const About = ({ payment: { customer: c, talks, number, today } }: { readonly pa
         {t.state.is === "open" ? "They wrote to us" : "What we wrote"}
       </ButtonLink>
     ))}
-    <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: number })}>
+    {/* A payment with two shops has a number that no order has. */}
+    <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: orders[0]?.number ?? "" })}>
       Email the customer
     </ButtonLink>
   </Stack>

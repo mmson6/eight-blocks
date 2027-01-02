@@ -6,7 +6,7 @@ import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
-import { ANSWER_HOURS, TELL_SHOP_ON_DAY, TWICE_AFTER_DAYS } from "../../shared/limits";
+import { ANSWER_HOURS, TELL_SHOP_ON_DAY } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { daysBetween, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
@@ -20,8 +20,10 @@ import { applyChoice, withoutTheStopped } from "./choose";
 import { giftWaits } from "./gifts";
 import { staysInTheShop } from "./held";
 import { may } from "./may";
+import { isWithTheBank } from "./money-back";
 import { isComingBack, longerHold } from "./moving";
 import { awaitedOn, isAsked, isAwaited, madeIn, roastedOnOf } from "./one-trip";
+import { hasJustSaidWait } from "./questions";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -154,11 +156,10 @@ export const makeAskWhoForgot =
           });
           return 1;
         }
-        if (await tx.choices.openOf(order.id)) return 0;
+        // Nothing can be offered while their bank decides about the money.
+        if ((await tx.choices.openOf(order.id)) || (await isWithTheBank(tx, order))) return 0;
         const before = await tx.choices.last(order.id);
-        const again = before?.kind === "not_ready" && before.answeredAt !== null;
-        if (again && now.getTime() - (before.answeredAt?.getTime() ?? 0) < TWICE_AFTER_DAYS * 86_400_000)
-          return 0;
+        if (before?.kind === "not_ready" && hasJustSaidWait(before, now)) return 0;
         await askCustomer(tx, order, "not_ready", now);
         await tx.outbox.add({
           kind: "email",
@@ -251,10 +252,12 @@ export const makeCloseChoices =
           await tx.choices.change(open.id, { options: open.options, offers: open.offers, answerBy });
           return 0;
         }
+        // It has given up its counter since we asked, so nothing can wait there.
+        const isShut = open.kind === "returned" && !order.shop.pickup;
+        const silence = isShut ? "refund" : open.withoutAnswer;
+        // Their bank decides about the money first, and the question waits for it.
+        if ((silence === "refund" || silence === "new_bag") && (await isWithTheBank(tx, order))) return 0;
         try {
-          // It has given up its counter since we asked, so nothing can wait there.
-          const isShut = open.kind === "returned" && !order.shop.pickup;
-          const silence = isShut ? "refund" : open.withoutAnswer;
           await applyChoice(tx, order, open, silence, { by: system, now, address: null });
         } catch (error) {
           // Picked up meanwhile, or the like: the question has no meaning anymore.

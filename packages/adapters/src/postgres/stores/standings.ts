@@ -59,7 +59,7 @@ export function standingStore(trx: Scoped, now: () => Date): Standings {
           is_over and done_at is null and (because in ('cannot_make', 'batch_stopped')
             or (because = 'moved' and after is distinct from 'not_ready')) as "cancelledByShop"
         from o
-        where not (is_over and because in ('cancelled', 'became_pickup', 'gift_unanswered'))
+        where not (is_over and because in ('cancelled', 'became_pickup', 'gift_unanswered', 'dispute'))
         order by placed_at`),
 
     mistakes: (shopId, since) =>

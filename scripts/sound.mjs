@@ -164,7 +164,7 @@ function isItSound({ lastAudit }) {
   console.log(
     isSound
       ? "\nSOUND. Another review would only find nits. Do not start one."
-      : `\nNOT SOUND YET. Work on what is listed above and on nothing else.${lastAudit ? "" : " The first audit ends the overhaul (docs/OVERHAUL.md)."}`,
+      : `\nNOT SOUND YET. Work on what is listed above and on nothing else.`,
   );
   return isSound;
 }

@@ -104,7 +104,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
         const { rows } = await sql<ShopRow>`
           select r.timezone, r.name, r.legal_name, r.bank_last4, r.payouts_enabled, files_sales_tax_every(r.id) as every,
                  m.tax_filed_by as filed_by,
-                 (select max(h.accepted_at) from ownership_transfer h where h.roastery_id = r.id) as since
+                 r.owner_since as since
           from roastery r join market m on m.id = r.market_id
           where r.id = ${at.shopId}::uuid`.execute(trx);
         if (!rows[0]) throw new NotFound("roastery");

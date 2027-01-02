@@ -104,11 +104,13 @@ export function refundStore(trx: Scoped): Refunds {
             undoes_sale: r.undoesSale,
             fee_back_cents: r.commissionBack,
             card_fee_back_cents: r.cardFeeBack,
+            postage_on_shop_cents: r.postageOnShop,
             statement_by: r.statementBy,
             created_by: r.by,
             created_at: r.at,
             look: r.look,
             new_bag_id: r.newBagId ?? null,
+            status: r.byTheirBank ? "by_their_bank" : "waiting",
           })
           .returning("id")
           .executeTakeFirstOrThrow(),

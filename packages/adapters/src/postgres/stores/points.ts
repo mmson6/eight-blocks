@@ -101,7 +101,7 @@ export function pointsStore(trx: Scoped): PointsBook {
         }>`
           select o.id, o.user_id, o.points_earned, o.subtotal_cents,
                  coalesce((select sum(r.coffee_cents) from refund r
-                           where r.order_id = o.id and r.reason not in ('discount', 'goodwill')), 0) as refunded
+                           where r.order_id = o.id and r.reason <> 'discount'), 0) as refunded
           from orders o
           where o.status = 'fulfilled' and o.points_earned > 0 and o.points_arrived_at is null and not o.is_test
             and (o.fulfilled_at <= ${hadBefore}
@@ -167,7 +167,7 @@ export function ourPointsStore(trx: Scoped): OurPoints {
 
     add: (o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("points_policy")
           .values({
             points_per_dollar_spent: o.perDollar,
@@ -180,7 +180,9 @@ export function ourPointsStore(trx: Scoped): OurPoints {
             decided_by: o.by,
             decided_at: o.at,
           })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
 
     remove: (id) =>
@@ -188,12 +190,12 @@ export function ourPointsStore(trx: Scoped): OurPoints {
         await trx.deleteFrom("points_policy").where("id", "=", id).execute();
       }),
 
-    tellWhoHasSome: (email, startsOn, at) =>
+    tellWhoHasSome: (email, what, at) =>
       asSystem(trx, async () => {
         const done = await sql`
           insert into outbox (kind, payload, available_at)
           select 'email', jsonb_build_object('email', ${email}::text, 'about',
-                   jsonb_build_object('userId', h.user_id, 'startsOn', ${startsOn}::text)), ${at}
+                   jsonb_build_object('userId', h.user_id, 'startsOn', ${what.startsOn}::text, 'announced', ${what.id}::text)), ${at}
           from (select user_id from points_ledger group by user_id having sum(delta) > 0) h
           join auth_user u on u.id = h.user_id`.execute(trx);
         return Number(done.numAffectedRows ?? 0);

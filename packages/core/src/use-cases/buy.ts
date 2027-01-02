@@ -5,15 +5,17 @@ import { AT_THE_BANK_MS, type PaymentGateway, type PaymentState } from "../ports
 import type { Secrets } from "../ports/secrets";
 import type { Address, ShippingLabels } from "../ports/shipping-labels";
 import type { UnitOfWork } from "../ports/unit-of-work";
+import { commissionCents, commissionFor } from "../pricing/commission";
+import { firstOrderDiscount } from "../pricing/first-order";
 import type { EveryWeeks } from "../regular/rhythm";
 import type { Clock } from "../shared/clock";
 import { localTime } from "../shared/local-time";
-import { cents } from "../shared/money";
+import { type Cents, cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
 import { addressKey, doorOf, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
-import { addressOf, type MenuCoffee, parcelOf } from "./menu";
+import { addressOf, type MenuCoffee, type MenuShop, parcelOf } from "./menu";
 import { oneByOne } from "./one-by-one";
 import { lookLater } from "./orders/address-later";
 import { askWhatInstead } from "./orders/asking";
@@ -46,9 +48,12 @@ export const UNFINISHED_AFTER_MINUTES = 30;
 /** Whoever has pressed "Pay" has so much time in front of their bank's question. */
 const PRESSED_MINUTES = 10;
 
-interface Looked {
+/** Who looks, and through whose link. */
+export interface Visitor {
   readonly person: Person;
   readonly cameFrom: CameFrom;
+}
+interface Looked extends Visitor {
   readonly card?: string | null;
   readonly addressHash?: string | null;
   /** This checkout does not count as an earlier one. */
@@ -118,6 +123,29 @@ function historyAt(known: SeenBefore | undefined, cameThroughTheShop: boolean): 
     orderSeq: known?.ordered ? "repeat" : "first",
     hadDiscount: known?.hadDiscount ?? false,
   };
+}
+
+/**
+ * "$3.00 off your first order here": what this visitor would get with the cheapest bag of these. null: nothing. The bag asks the same rule, so no page
+ * promises what it does not give.
+ */
+export async function firstOrderAt(
+  shopping: Tx["shopping"],
+  now: Date,
+  { shop, coffees }: { readonly shop: MenuShop; readonly coffees: readonly Pick<MenuCoffee, "sizes">[] },
+  seen: Visitor,
+): Promise<Cents | null> {
+  const prices = coffees.flatMap((c) => c.sizes.filter((s) => s.available).map((s) => s.price));
+  if (prices.length === 0 || (await shopping.isOff("first_order_discount"))) return null;
+  const coffee = cents(Math.min(...prices));
+  const rule = (await shopping.discountRules([shop.market.id], now)).get(shop.market.id);
+  const plans = (await shopping.plans([shop.id])).get(shop.id);
+  if (!rule || !plans) return null;
+  const history = await shopping.history([shop.id], seen.person, {});
+  const known = historyAt(history.get(shop.id), seen.cameFrom[shop.id] !== undefined);
+  const fee = commissionCents(commissionFor(plans, { ...known, at: now }), coffee);
+  const amount = firstOrderDiscount(rule, { ...known, coffee, fee, hadItBefore: known.hadDiscount });
+  return amount > 0 ? amount : null;
 }
 
 export interface LookAtBagInput {

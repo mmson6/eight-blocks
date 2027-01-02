@@ -9,14 +9,12 @@ const DAYS = 60;
 
 /**
  * When bags are really there for somebody who comes. A shop says once at what hour its roasts are ready. On a single day its door can stay closed, or
- * open later (roasters 8.16). Then it is the same hour on the next day on which it is open, or an hour after the door opens. On a usual day nothing
- * changes, and in a shop without hours nobody picks up.
+ * open later (roasters 8.16), or it has days off, or other hours from now on. Then it is the same hour on the next day on which it is open, or an hour
+ * after the door opens. An hour at which the door is open stays as it is, and in a shop without hours nobody picks up.
  */
 export function readyWhenOpen(shop: Door & { readonly timeZone: string }, planned: Date): Date {
   const { day, minutes } = localTime(planned, shop.timeZone);
-  const other = shop.otherDays.find((o) => o.day === day);
-  const isUsual = !other || (!other.isClosed && other.opens === null && other.closes === null);
-  if (isUsual) return planned;
+  if (shop.hours.length === 0) return planned;
   for (let ahead = 0; ahead <= DAYS; ahead++) {
     const on = addDays(day, ahead);
     for (const w of windowsOn(shop, on)) {

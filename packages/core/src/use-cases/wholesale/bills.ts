@@ -10,11 +10,12 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { billFees, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "../../wholesale/bill";
 import { mayLeave } from "../../wholesale/order-now";
+import { paysNoTax } from "../../wholesale/terms";
 import { oneByOne } from "../one-by-one";
 import { hasWaited, type Member, type TapTime, tappedAt } from "../orders/shop";
 import type { Tx } from "../tx";
 import type { BillPart, WholesaleAccount, WholesaleBill, WholesaleOrder } from "./book";
-import { billNow, mayChange, useCredits } from "./on-a-bill";
+import { billNow, mayChange, useCredits, voidIfNothing } from "./on-a-bill";
 import { planRegular } from "./plan-regular";
 import { companyOf } from "./sheet";
 import { tellCompany, words } from "./steps";
@@ -134,19 +135,30 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         paidAt: now,
         paidWith,
       });
-      const shops = await tx.shopping.shops(final.map((p) => p.shopId));
-      for (const p of final) {
-        const filedBy = shops.find((s) => s.id === p.shopId)?.market.taxFiledBy ?? "roastery";
-        await tx.books.write(invoicePaid({ ...p, taxFiledBy: filedBy }), {
+      for (const p of final)
+        await tx.books.write(invoicePaid(p), {
           roasteryId: p.shopId,
           ref: paymentId,
           memo: bill.number,
           at: now,
         });
-      }
       await tellCompany(tx, "business_bill", { billId: bill.id, what: "paid" });
     });
   }
+
+  /** What it costs is decided when it goes out. The roaster may have looked at the certificate since they ordered. */
+  const asItIsSold = async (
+    tx: Tx,
+    order: WholesaleOrder,
+    today: PlainDate,
+  ): Promise<{ readonly account: WholesaleAccount; readonly order: WholesaleOrder }> => {
+    const account = await tx.wholesale.account({ id: order.accountId });
+    const company = await tx.wholesale.company({ id: order.companyId });
+    if (!account || !company) throw new NotFound("account");
+    const { certificateFrom } = account;
+    const isFree = paysNoTax({ sellsItOn: company.sellsItOn, certificateFrom }, today);
+    return { account, order: isFree && order.taxBps > 0 ? { ...order, taxBps: 0, tax: cents(0) } : order };
+  };
 
   /** A month that somebody pays before its end is whole with this. What goes out later stands on the next bill. */
   const issued = async (tx: Tx, bill: WholesaleBill, now: Date) =>
@@ -169,14 +181,13 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         for (const number of new Set(numbers)) {
           const known = await mine(tx, m, number);
           if (known.status === "out") continue;
-          const order = isLate ? asItLeft(known) : known;
-          if (order.status !== "placed" && order === known) throw new Refused("too_late", { number });
+          const left = isLate ? asItLeft(known) : known;
+          if (left.status !== "placed" && left === known) throw new Refused("too_late", { number });
           // It leaves after its roast, and never before.
-          if (!mayLeave(order, today)) throw new Refused("too_late", { why: "not_roasted", number });
-          if (!isLate && (await stoppedIn(tx, order)).length > 0)
+          if (!mayLeave(left, today)) throw new Refused("too_late", { why: "not_roasted", number });
+          if (!isLate && (await stoppedIn(tx, left)).length > 0)
             throw new Refused("too_late", { why: "batch_stopped", number });
-          const account = await tx.wholesale.account({ id: order.accountId });
-          if (!account) throw new NotFound("account");
+          const { account, order } = await asItIsSold(tx, left, today);
           await tx.wholesale.saveOrder(order.id, {
             status: "out",
             outAt: now,
@@ -184,12 +195,20 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
             fee: applyRate(order.coffee, order.feeBps),
             ...(order === known
               ? {}
-              : { lines: order.lines, takenOut: [], coffee: order.coffee, tax: order.tax, ended: null }),
+              : {
+                  lines: order.lines,
+                  takenOut: order.takenOut,
+                  coffee: order.coffee,
+                  taxBps: order.taxBps,
+                  tax: order.tax,
+                  ended: order.ended,
+                }),
           });
           if (order.kind !== "sample" && order.coffee > 0) {
             const billId = await billFor(tx, account, today, now);
             await tx.wholesale.saveOrder(order.id, { billId });
             await useCredits(tx, billId, order.companyId);
+            await voidIfNothing(tx, { id: billId });
           }
           await tx.outbox.add(
             { kind: "email", email: "business_out", about: { orderId: order.id } },
@@ -199,7 +218,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           if (regular) await planRegular(tx, regular, now);
           // They have it, and have read that it does not come. Now they hear what to do with it.
           for (const id of new Set(known.takenOut.map((t) => t.stopId))) {
-            const stop = order === known ? null : await tx.stops.get(id);
+            const stop = left === known ? null : await tx.stops.get(id);
             if (stop && !stop.reopenedAt) await stopForBusinesses(tx, stop, now);
           }
         }
@@ -213,12 +232,15 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         if (order.status !== "out" || !order.outAt || now > later(order.outAt, UNDO_OUT_MINUTES))
           throw new Refused("too_late");
         const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
-        if (bill && !mayChange(bill)) throw new Refused("too_late", { why: "is_paid" });
+        const isAlone = bill !== null && (await billNow(tx, bill)).orders.length === 1;
+        // Something older has paid for all of it, so nobody else has anything to do with this bill.
+        const isCovered = isAlone && bill.status === "void";
+        if (bill && !mayChange(bill) && !isCovered) throw new Refused("too_late", { why: "is_paid" });
         // It would come off a bill on which it never stood.
         if ((await tx.wholesale.credits({ orderId: order.id })).length > 0)
           throw new Refused("too_late", { why: "taken_off" });
-        if (order.regularId) {
-          // The next turn was planned when this one left. Only one of them can wait.
+        if (order.regularId && !order.askedOutAt) {
+          // The next turn was planned when this one left. Only one of them can wait. If we had asked about this one, the next was there before.
           const { open } = await tx.wholesale.turns(order.regularId);
           if (open) await tx.wholesale.dropTurn(open.id);
         }
@@ -230,8 +252,8 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           fee: cents(0),
         });
         if (!bill) return;
-        await tx.wholesale.freeCredits(bill.id);
-        const { orders } = await billNow(tx, bill);
+        const { orders, credits } = await billNow(tx, bill);
+        await tx.wholesale.freeCredits(credits.map((c) => c.id));
         if (orders.length === 0) await tx.wholesale.dropBill(bill.id);
         else await useCredits(tx, bill.id, order.companyId);
       }),
@@ -485,16 +507,13 @@ export async function billDisputed(
   });
   if (state.status !== "lost" || bill.status !== "paid") return true;
   const parts = await tx.wholesale.parts([bill.id]);
-  const shops = await tx.shopping.shops(parts.map((p) => p.shopId));
-  for (const p of parts) {
-    const taxFiledBy = shops.find((s) => s.id === p.shopId)?.market.taxFiledBy ?? "roastery";
-    await tx.books.write(invoiceTakenBack({ ...p, taxFiledBy }), {
+  for (const p of parts)
+    await tx.books.write(invoiceTakenBack(p), {
       roasteryId: p.shopId,
       ref: disputeId,
       memo: bill.number,
       at,
     });
-  }
   await tx.wholesale.saveBill(bill.id, {
     status: "due",
     paidAt: null,

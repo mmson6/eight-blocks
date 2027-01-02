@@ -84,7 +84,8 @@ function OneTalk({ talk: t, onSent }: { readonly talk: Talk | null; readonly onS
       {t ? <Bubbles talk={t} /> : null}
       {t?.orderNumber ? (
         <Text as="p">
-          This was about an order. <Inline to={paths.order(t.orderNumber, "talk")}>Go on there</Inline>.
+          This was about an order.{" "}
+          <Inline to={paths.order(t.orderNumber, "talk", { with: t.with })}>Go on there</Inline>.
         </Text>
       ) : null}
       {t?.state.is === "open" ? <Muted as="p">{w.underTalk(t)}</Muted> : null}

@@ -1,3 +1,4 @@
+import { isNotSo, type NotSo } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -189,14 +190,14 @@ export function regularSkipped(
 /** It cannot go on by itself. Nothing is charged while it waits. */
 export function regularWaits(
   r: RegularInMail,
-  d: { readonly because: "card" | "coffee_gone" | "way_gone" },
+  d: { readonly because: "card" | "coffee_gone" | NotSo },
 ): Mail {
-  if (d.because === "way_gone") {
-    const { title, button } = w.wayIsOver(r.shop, r.get);
+  if (isNotSo(d.because)) {
+    const { title, does, button } = w.wayIsOver(d.because, r.shop, r.get);
     return {
       subject: title,
       blocks: [
-        { title: r.get === "shipping" ? "Pick it up there, or leave it." : "Have it mailed, or leave it." },
+        { title: `${does}, or leave it.` },
         {
           text: `${title}, so your regular order for ${r.coffee} waits. Nothing is charged while it does.`,
         },

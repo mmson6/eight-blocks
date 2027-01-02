@@ -23,6 +23,8 @@ export type RefusedCode =
   | "does_not_ship_there"
   | "code_wrong"
   | "too_often"
+  /** The customer went to the bank with this payment. It has the money, or is about to decide. */
+  | "with_the_bank"
   /** A bill is late by weeks. Nothing new before it is paid. */
   | "unpaid_bill"
   /** A number that looks like a slip. The same again with `sure` is saved. */

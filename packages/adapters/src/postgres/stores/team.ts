@@ -295,11 +295,43 @@ export function teamStore(trx: Scoped, who: Who): Team {
         await trx.updateTable("ownership_transfer").set({ cancelled_at: at }).where("id", "=", id).execute();
       }),
 
-    startOver: (shopId) =>
+    onlyFor: (shopId, owner, at) =>
+      asSystem(trx, async () => {
+        // The letters about their last money still find them.
+        await sql`
+          insert into ownership_transfer (roastery_id, from_user, to_email, token_hash, expires_at, accepted_at)
+          select m.roastery_id, m.user_id, u.email, gen_random_uuid()::text, ${at}, ${at}
+          from roastery_member m, auth_user u
+          where m.roastery_id = ${shopId} and m.role = 'owner' and m.user_id <> ${owner} and u.id = ${owner}`.execute(
+          trx,
+        );
+        await trx
+          .deleteFrom("roastery_member")
+          .where("roastery_id", "=", shopId)
+          .where("user_id", "!=", owner)
+          .execute();
+        await trx
+          .updateTable("shop_device")
+          .set({ signed_out_at: at, signed_out_by: owner, code: null, acts_for: null, acts_until: null })
+          .where("roastery_id", "=", shopId)
+          .where("signed_out_at", "is", null)
+          .execute();
+        await takeBack(shopId, at).execute();
+        await trx
+          .updateTable("ownership_transfer")
+          .set({ cancelled_at: at })
+          .where("roastery_id", "=", shopId)
+          .where("accepted_at", "is", null)
+          .where("cancelled_at", "is", null)
+          .execute();
+      }),
+
+    startOver: (shopId, at) =>
       asSystem(trx, async () => {
         await trx
           .updateTable("roastery")
           .set((e) => ({
+            owner_since: at,
             stripe_account_id: null,
             payouts_enabled: false,
             bank_last4: null,

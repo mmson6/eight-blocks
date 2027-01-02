@@ -123,7 +123,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
           ) : stands.does === "card" ? (
             <Button to={paths.regularCard(id)}>Use another card</Button>
           ) : stands.does === "way" ? (
-            <Button to={paths.regularChange(id)}>{w.wayIsOver("", o.get).button}</Button>
+            <Button to={paths.regularChange(id)}>{stands.button}</Button>
           ) : null}
         </Card>
       ) : null}

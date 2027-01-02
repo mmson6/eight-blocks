@@ -1,6 +1,6 @@
 import { type CostKind, TREATMENT } from "../../business/costs";
 import { perDay, shopCostsFor } from "../../business/kept";
-import { putAside } from "../../business/tax";
+import { putAside, salesTaxDueOn, taxIn, toPayFor } from "../../business/tax";
 import { putAsideTitle, taxTitle } from "../../business/titles";
 import { whatIf } from "../../business/what-if";
 import { certificateUntil } from "../../shared/certificate";
@@ -19,6 +19,7 @@ import {
 import { NotFound } from "../../shared/refused";
 import type { ExpenseRow, RegularRow } from "./desk";
 import { isShopCost, nextDue, type OpenNumbers, regularNow, type SalesTaxNow } from "./open";
+import { keepsPast } from "./regular-costs";
 import { whatIfBase } from "./review";
 
 // "Costs" and "Tax" (Web 17.1 to 17.8). What left the bank is one thing, what a week cost is another one: these pages
@@ -308,6 +309,7 @@ export function regularRowPage(at: OpenNumbers, id: string) {
     nextOn: nextDue(r, at.today) ?? r.nextOn,
     startsOn: r.startsOn,
     endedOn: r.endedOn,
+    keepsPast: keepsPast(r, at.today),
   };
 }
 
@@ -315,12 +317,11 @@ export function regularRowPage(at: OpenNumbers, id: string) {
 export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = null) {
   const { desk, today, shop, every, book } = at;
   if (!shop.tax) return { ready: false as const };
-  const tax =
-    from === null
-      ? await at.salesTax()
-      : await at.taxFor(periodAfter(every, { from: addDays(from, -1), until: addDays(from, -1) }));
+  const tax = from === null ? await at.salesTax() : await at.taxFor(at.returnFrom(from));
   if (!tax) return { ready: false as const };
   const next = periodAfter(every, tax);
+  const last = desk.filings.find((f) => f.filedOn !== null && f.until === addDays(tax.from, -1));
+  const late = last && !tax.filed ? (await at.taxFor(at.returnFrom(last.from)))?.filed?.since : null;
   const { rules } = shop.tax;
   const isOver = tax.until < today;
   const running = isOver ? await runningTax(at, next.from) : null;
@@ -342,6 +343,8 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     every,
     everyIsKnown: desk.setting.salesTaxEvery !== null,
     filed: tax.filed,
+    /** The return before this one is not right anymore. */
+    before: last && late ? { from: last.from, until: last.until, since: late } : null,
     form: {
       name: shop.tax.form,
       site: shop.tax.site,
@@ -352,6 +355,11 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     state: shop.region,
     town: shop.town,
     sheet: { ...tax.sheet },
+    /** By the day on which it is filed. */
+    toPay: {
+      onTime: toPayFor(taxIn(tax.sheet), rules, false).toPay,
+      late: toPayFor(taxIn(tax.sheet), rules, true).toPay,
+    },
     resale: tax.filed
       ? cents(Math.max(0, tax.sheet.comesOff - tax.sheet.groceriesTax - tax.sheet.generalTax))
       : tax.buyers.resale,
@@ -362,7 +370,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     generalRateBps: general,
     discountBps: rules.onTimeDiscountBps,
     onTime: today <= tax.dueOn,
-    gaps: [...tax.gaps],
+    gaps: tax.gaps.map((g) => ({ place: g.place, days: [...g.days] })),
     buyers: desk.buyers.map((b) => ({
       id: b.id,
       name: b.name,
@@ -388,7 +396,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     marketplaceFrom: shop.tax.marketplaceFrom,
     payout,
     running,
-    next: { from: next.from, until: next.until, dueOn: dueOf(at, next.until) },
+    next: { from: next.from, until: next.until, dueOn: salesTaxDueOn(next.until, rules) },
     aMonth: cents(Math.round(perMonth)),
     earlier: earlier.map((f) => ({
       from: f.from,
@@ -400,15 +408,6 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     })),
   };
 }
-const dueOf = (at: OpenNumbers, until: PlainDate): PlainDate => {
-  const due = plainDate(
-    `${addDays(until, 1).slice(0, 8)}${String(at.shop.tax?.rules.dueDay ?? 20).padStart(2, "0")}`,
-  );
-  let d = due;
-  const off = at.shop.tax?.rules.holidays ?? [];
-  while (new Date(`${d}T00:00:00Z`).getUTCDay() % 6 === 0 || off.includes(d)) d = addDays(d, 1);
-  return d;
-};
 /** What the counter and the website collected since the period began. It is the state's money. */
 async function runningTax(at: OpenNumbers, from: PlainDate) {
   const { book, today } = at;

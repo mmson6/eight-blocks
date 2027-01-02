@@ -402,13 +402,16 @@ function Below({ order: o }: { readonly order: Order }) {
             <Row
               icon="talk"
               sign="green"
-              title={o.talkId ? "Our conversation" : "Ask us"}
+              title={o.talks.includes("us") ? "Our conversation" : "Ask us"}
               to={paths.talk(o.number)}
             />
           ) : (
             <Row icon="help" sign="gray" title="Something is wrong" to={paths.problem(o.number)} />
           )}
-          {o.talkId && !isWaiting ? (
+          {o.talks.includes("shop") ? (
+            <Row icon="talk" sign="green" title={w.lineFrom(o.shop.name)} to={paths.talk(o.number, "shop")} />
+          ) : null}
+          {o.talks.includes("us") && !isWaiting ? (
             <Row icon="talk" sign="green" title="Our conversation" to={paths.talk(o.number)} />
           ) : null}
         </Rows>
@@ -494,7 +497,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
           to={paths.ship(o.number)}
         />
       ) : null}
-      {is === "ready" ? <ShopIsClosed order={o} /> : null}
+      {o.canSayClosed ? <ShopIsClosed order={o} /> : null}
     </>
   );
 }

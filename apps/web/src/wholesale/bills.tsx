@@ -36,6 +36,10 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           const who = b.month ? `${b.company}, ${w.billName(b)}` : b.company;
           const state = w.billForShop(b);
           const to = paths.shop(slug, `wholesale/invoices/${b.number}`);
+          const wrote =
+            b.state.is === "late" && b.remindedAt
+              ? `We wrote to them ${w.day(w.dayAt(b.remindedAt, work.timeZone), work.today)}`
+              : null;
           const button =
             b.mayRemind && work.can.manager ? (
               <BillButton key="do" shop={slug} number={b.number} what="remind" name={b.company} />
@@ -53,14 +57,18 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
               who,
               w.usd(b.totalCents),
               w.monthDay(b.dueOn, work.today),
-              <State key="s" {...(tone ? { tone } : {})}>
-                {state}
-              </State>,
+              <Stack key="s" gap={2}>
+                <State {...(tone ? { tone } : {})}>{state}</State>
+                {wrote ? <Muted size={13}>{wrote}</Muted> : null}
+              </Stack>,
               button,
             ],
             phone: {
               title: <Inline to={to}>{who}</Inline>,
-              sub: `${b.number}. ${state}${b.state.is === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
+              sub: [
+                `${b.number}. ${state}${b.state.is === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
+                ...(wrote ? [wrote] : []),
+              ].join(". "),
               value: w.usd(b.totalCents),
               action: button,
             },

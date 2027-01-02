@@ -158,7 +158,7 @@ export function placeRoutes(open: Open, app: App) {
       ships: shop.ships,
       shipsTo: [...shop.market.shipsTo],
       freeFromCents: shop.freeShippingFrom,
-      addressWaits: waits.find((c) => c.field === "address")?.after ?? null,
+      addressWaits: waits.find((c) => c.field === "address") ?? null,
       regular,
     };
   });

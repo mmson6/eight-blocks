@@ -1,6 +1,6 @@
 # Eight Blocks: what is done, and what is open
 
-Status: January 1, 2027. The code of the website, of both apps and of everything behind them is written, and every situation of `FLOWS.md` passes in a browser here and on GitHub. Nobody uses it yet. What comes first now is the overhaul (`OVERHAUL.md`), and no feature until it is done.
+Status: January 1, 2027. The code of the website, of both apps and of everything behind them is written, and every situation of `FLOWS.md` passes in a browser here and on GitHub. Nobody uses it yet. The overhaul is done (`decisions/0047`), and waits for Mike in one pull request.
 
 A page that needs something that is in none of `FLOWS.md`, `OWNERS.md`, `PROBLEMS.md`, `NUMBERS.md`, `WHOLESALE.md` or `JOBS_AND_MESSAGES.md`: stop and ask.
 
@@ -22,6 +22,7 @@ Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called fr
 
 ## Open, in this order
 
+0. **The overhaul goes in:** Mike looks at the demo, merges the pull request from `overhaul` and protects `main` (`NEEDS_MIKE.md`, part 2). Then that branch goes, and with it the three places that know it: `.github/workflows/ci.yml`, `.github/actions/said/action.yml` and `scripts/said.mjs`.
 1. **The servers:** staging at Fly.io and Neon, the migration there, and `eb_api` in its roles. The image, the settings and the release are written and have never run (`DEPLOY.md`). SPF, DKIM and DMARC for the domain. **Done when** a signed-in page is live on staging.
 2. **Stripe's test mode:** the checks of `NEEDS_MIKE.md`. **Done when** a statement matches the deposit at the test bank to the cent.
 3. **The friend's shop** claims its page and puts its coffees online on staging without help, and answers the three questions about its numbers in five minutes. The next Monday review matches a sheet worked out by hand.
@@ -32,7 +33,7 @@ Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called fr
 8. **Open:** two more roasteries, QR cards on the counter, emails to the listed ones.
 9. **The app for customers** goes out when about 500 people use the site each week.
 
-After the overhaul comes what a roastery still misses here when it closes its own website (`PRODUCT.md`, “Who it is for”), goods for sale first.
+The first features after that are what a roastery still misses here when it closes its own website (`PRODUCT.md`, “Who it is for”), goods for sale first.
 
 The rules marked **(proposed)** are not confirmed. They stay as they are unless somebody objects.
 

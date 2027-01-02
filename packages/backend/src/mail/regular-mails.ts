@@ -2,9 +2,13 @@ import { makeTx } from "@eightblocks/adapters";
 import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
+  agreedFor,
   cents,
+  comesNext,
   daysOfRhythm,
+  type EachTime,
   isAfterLastDay,
+  isNotSo,
   likelyDay,
   localTime,
   type PlainDate,
@@ -35,15 +39,18 @@ interface Found {
   readonly roasts: readonly { readonly roastOn: PlainDate }[];
 }
 
+const costs = (price: EachTime) => ({ unitCents: price.unit, shippingCents: price.shipping });
+
 async function read(context: MailContext, regularId: string | undefined): Promise<Found | null> {
   const tx = txOf(context);
   const r = await tx.regulars.get(regularId ?? "");
   const [coffee] = r ? await tx.shopping.menu([r.variantId], { withoutRegular: r.id }) : [];
   if (!r || !coffee) return null;
   const { timeZone } = coffee.shop;
+  const now = await standsNow(tx, r, coffee, context.now);
   return {
     r,
-    now: await standsNow(tx, r, coffee, context.now),
+    now,
     coffeeId: coffee.id,
     turns: await tx.regulars.turnsFrom(r.id, r.anchor),
     roasts: coffee.roasts,
@@ -54,8 +61,7 @@ async function read(context: MailContext, regularId: string | undefined): Promis
       quantity: r.quantity,
       everyWeeks: r.everyWeeks,
       get: r.get,
-      unitCents: r.agreed.unit,
-      shippingCents: r.agreed.shipping,
+      ...costs(agreedFor(r, comesNext(now.turns)?.plannedOn ?? null)),
       card: `${w.sentence(r.card.brand)} ending ${r.card.last4}`,
       timeZone,
       today: localTime(context.now, timeZone).day,
@@ -107,19 +113,9 @@ const soon: WriteMail = async (context, about) => {
   const { total } = await tx.checkouts.get(turn.checkoutId);
   const lastDay = await tx.notices.lastOrderOn(found.r.shopId);
   const after = { day: addDays(turn.plannedOn, found.r.everyWeeks * 7), closes: null };
-  const order = await context.trx
-    .selectFrom("orders as o")
-    .innerJoin("order_item as i", "i.order_id", "o.id")
-    .select(["i.unit_price_cents", "o.shipping_cents"])
-    .where("o.checkout_id", "=", turn.checkoutId)
-    .executeTakeFirst();
-  // What this one costs stands on its order. The regular order knows the price that counts from the next one on.
-  const mail = order
-    ? { ...found.mail, unitCents: order.unit_price_cents, shippingCents: order.shipping_cents }
-    : found.mail;
-  const laterCents = about.unit
-    ? cents(Number(about.unit) * found.r.quantity + Number(about.shipping ?? 0))
-    : null;
+  const { r } = found;
+  const mail = { ...found.mail, ...costs(agreedFor(r, turn.plannedOn)) };
+  const later = r.next?.after === turn.plannedOn ? r.next : null;
   return send(
     found,
     `regular_soon:${turn.id}:${turn.round}`,
@@ -127,7 +123,7 @@ const soon: WriteMail = async (context, about) => {
       roastOn: turn.roastOn,
       chargeAt: turn.chargeAt.toISOString(),
       totalCents: total,
-      laterCents,
+      laterCents: later && cents(later.unit * r.quantity + later.shipping),
       lastDay: isAfterLastDay(lastDay, after, found.mail.timeZone) ? lastDay : null,
     }),
     {
@@ -183,11 +179,12 @@ const waits: WriteMail = async (context, about) => {
   const found = await read(context, about.regularId);
   if (!found || regularIsOn(found.now.state) || found.now.state.is === "stopped") return [];
   const day = found.mail.today;
+  const because = about.because ?? null;
   return send(
     found,
     `regular_waits:${day}`,
     mails.regularWaits(found.mail, {
-      because: about.because === "coffee_gone" || about.because === "way_gone" ? about.because : "card",
+      because: because === "coffee_gone" || isNotSo(because) ? because : "card",
     }),
   );
 };

@@ -1,4 +1,4 @@
-import { cancelOrder } from "@eightblocks/contracts";
+import { cancelOrder, flipSwitch, settleBooks } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -73,6 +73,18 @@ describe.skipIf(!adminUrl)("our books and theirs", () => {
     expect(rung()).toEqual([]);
     await stage.given.clock({ to: "2027-04-16T13:01:00Z" });
     expect(rung()).toEqual([{ title: "Our books and Stripe differ", loud: true }]);
+  });
+
+  it("what one of us has stopped by hand waits for one of us, also when something does not fit", async () => {
+    await stage.given.order({ email: "dana@example.com", lines: [{ coffee: GUJI }] });
+    const mike = await stage.us();
+    const body = { on: false, because: "I have to call a shop first" };
+    await mike.call(flipSwitch, { params: { key: "send_payouts" }, body });
+    stage.outside.payments.move("payment", "pi_nobody_knows", 1234);
+    await stage.given.clock({ to: "2027-04-16T10:05:00Z" });
+    const settled = { params: { day: "2027-04-15" }, body: { note: "Paid by hand at Stripe", book: true } };
+    expect(await (await stage.us()).call(settleBooks, settled)).toEqual({ payoutsGoOn: false });
+    expect(await payoutsAreOn()).toBe(false);
   });
 
   it("a dispute about a bag that is still in the shop: nobody writes about a pickup that never was", async () => {

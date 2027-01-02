@@ -44,18 +44,18 @@ const pointsEndMail: WriteMail = async (context, { userId, until }) => {
 };
 
 /** Like every letter about our rules, it cannot be switched off. */
-const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
+const pointsChangeMail: WriteMail = async (context, { userId, startsOn, announced }) => {
   const person = await personOf(context, userId ?? "");
   if (!person || !startsOn) return [];
   const { points, ourPoints } = txOf(context);
   const have = await points.free(person.id);
   const [now, then] = await ourPoints.versions(context.now);
   // Taken back before this one left, or everything was used in the meantime.
-  if (have <= 0 || !now || !then || !takesPointsAway(now, then)) return [];
+  if (have <= 0 || !now || !then || then.id !== announced || !takesPointsAway(now, then)) return [];
   return [
     {
       to: person.email,
-      key: `points_change:${startsOn}`,
+      key: `points_change:${announced}`,
       timeZone: person.market.timezone,
       mail: pointsChange({
         points: have,
@@ -69,14 +69,14 @@ const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
   ];
 };
 
-const pointsStayMail: WriteMail = async (context, { userId, startsOn }) => {
+const pointsStayMail: WriteMail = async (context, { userId, startsOn, announced }) => {
   const person = await personOf(context, userId ?? "");
   if (!person || !startsOn) return [];
-  if (!(await hadLetter(context, `points_change:${startsOn}`, person.email))) return [];
+  if (!(await hadLetter(context, `points_change:${announced}`, person.email))) return [];
   return [
     {
       to: person.email,
-      key: `points_stay:${startsOn}`,
+      key: `points_stay:${announced}`,
       timeZone: person.market.timezone,
       mail: pointsStay({ startsOn, pointsUrl: `${context.config.webUrl}${paths.points}` }),
     },

@@ -84,7 +84,7 @@ const STANDS: w.Says<RegularNow, [RegularOrderPage], readonly [title: string, te
     `${w.stillComes(now.yours, o.today)}Nothing is charged${now.yours ? " after that" : ""}. Pick another one, and it goes on.`,
   ],
   way_is_over: (now, o) => {
-    const { title, text } = w.wayIsOver(shopOf(o), o.get, w.stillComes(now.yours, o.today));
+    const { title, text } = w.wayIsOver(now.what, shopOf(o), o.get, w.stillComes(now.yours, o.today));
     return [title, text];
   },
   sold_out: (now, o) => ["Sold out right now", w.soldOutSays(shopOf(o), w.stillComes(now.yours, o.today))],
@@ -156,7 +156,7 @@ export function RegularOrder({
       </Button>
     ) : state.is === "coffee_is_over" || state.is === "way_is_over" ? (
       <ButtonLink look="second" small to={paths.regular(id, "change")}>
-        {state.is === "coffee_is_over" ? "Pick another coffee" : w.wayIsOver("", o.get).button}
+        {state.is === "coffee_is_over" ? "Pick another coffee" : w.wayIsOver(state.what, "", o.get).button}
       </ButtonLink>
     ) : null;
 

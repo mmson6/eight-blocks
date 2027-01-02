@@ -46,11 +46,11 @@ describe("bags that would be ready while the door is closed", () => {
     expect(ready(other(WED, { closes: 600 }))).toBe(is(THU, "10:00"));
     // Open for so short a time that nobody gets them out.
     expect(ready(other(WED, { opens: 850 }))).toBe(is(THU, "10:00"));
+    // The roast day says four in the afternoon, and the door closes at three, every week. Nobody is sent there.
+    expect(readyWhenOpen(shop(), at(WED, "16:00"))).toEqual(at(THU, "09:00"));
   });
-  it("stay as they are on a usual day, with only a sentence, and in a shop without a door", () => {
+  it("stay as they are with only a sentence, and in a shop without a door", () => {
     expect(ready(other(WED, { note: "Live music at noon" }))).toBe(is(WED, "10:00"));
-    // The owner has typed an hour at which the shop is closed anyway. That is their plan.
-    expect(readyWhenOpen(shop(), at(WED, "16:00"))).toEqual(at(WED, "16:00"));
     const noDoor = { ...shop(other(WED, { isClosed: true })), hours: [] };
     expect(readyWhenOpen(noDoor, at(WED, "10:00"))).toEqual(at(WED, "10:00"));
   });

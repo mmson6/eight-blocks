@@ -365,6 +365,12 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       expect(await rows(user(YUN), list)).toHaveLength(0);
       const bags = sql`select name, grams, quantity from app_order_bags(${id.x}, '2027-04-05', '2027-04-11')`;
       expect(await rows(user(KIM), bags)).toEqual([{ name: "House", grams: 340, quantity: 1 }]);
+      // Who was brought here by the shop has a name, for whoever may write to them: not for the books, for none of us, and for no job.
+      await rows(system, sql`update orders set acquisition = 'roastery' where id = ${id.order}`);
+      const people = sql`select name from app_order_people(${id.x}, '2027-04-01')`;
+      expect(await rows(user(MEG), people)).toEqual([{ name: "Ana V." }]);
+      for (const who of [user(KIM), numbers]) expect(await rows(who, people)).toEqual([{ name: null }]);
+      await rows(system, sql`update orders set acquisition = 'platform' where id = ${id.order}`);
     });
 
     it("a test order costs nothing, touches no money, and is in no number", async () => {

@@ -164,6 +164,8 @@ Stripe gives each of its three a secret. `STRIPE_WEBHOOK_SECRET` holds all three
 
 Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth/callback/apple`, Square `/connected/square`, each with the address of the site in front.
 
+**Payouts to our own bank: “manual”**, in the settings of our Stripe account. Otherwise Stripe sends the whole balance to our bank each day, also what belongs to the shops, and on the day of their payouts nothing is there. What is ours goes over by hand.
+
 **Apple Pay** shows only on a domain that is [registered at Stripe](https://docs.stripe.com/payments/payment-methods/pmd-registration): the main address, and staging in the sandbox.
 
 ### 3.6 Somebody watches

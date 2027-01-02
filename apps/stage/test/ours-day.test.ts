@@ -12,6 +12,7 @@ import {
   getOurDay,
   getOurMenu,
   getPayment,
+  getShopOrder,
   joinCustomers,
   listAnswers,
   listLetters,
@@ -136,10 +137,12 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       oursCents: 0,
     });
     expect(shop.payoutCents + shop.commissionBackCents + shop.cardFeeCents).toBe(2200);
+    // Nobody has begun to make the other one, so its shop is not paid for it, whoever was at fault.
     const carrier = await look(b ?? "", { why: "carrier" });
-    expect(carrier).toMatchObject({ payoutCents: 0, oursCents: 4200, shippingCents: 550 });
-    expect(carrier.oursCents + carrier.taxCents + carrier.shippingCents - carrier.discountBackCents).toBe(
-      carrier.amountCents,
+    expect(carrier).toMatchObject({ oursCents: 0, shippingCents: 550 });
+    const { payoutCents, commissionBackCents, cardFeeCents, taxCents, shippingCents } = carrier;
+    expect(payoutCents + commissionBackCents + cardFeeCents + taxCents + shippingCents).toBe(
+      carrier.amountCents + carrier.discountBackCents,
     );
 
     // Another sum than the one on the page: nothing happens.
@@ -175,10 +178,14 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       body: { why: "other", bags: [{ item, bags: 1 }] },
     });
     expect(one).toMatchObject({ coffeeCents: 2100, shippingCents: 0, oursCents: 2100 });
+    const owed = async () => (await stage.books(b ?? "")).roastery_payable;
+    const before = await owed();
     await jamie.call(refundByHand, {
       params: { number: b ?? "" },
       body: { why: "other", bags: [{ item, bags: 1 }], amountCents: one.amountCents },
     });
+    // The shop makes both of them, and is paid for both.
+    expect(await owed()).toBe(before);
     const after = await jamie.call(getPayment, { params: { number: b ?? "" } });
     expect(after.orders[1]).toMatchObject({ state: { is: "in_a_roast" }, refundedCents: one.amountCents });
     expect(after.history.filter((h) => h.what === "refund")).toHaveLength(2);
@@ -190,6 +197,12 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     await jamie.call(refundByHand, { params: { number: b ?? "" }, body });
     const over = await jamie.call(getPayment, { params: { number: b ?? "" } });
     expect(over.orders[1]).toMatchObject({ state: { is: "refunded" } });
+    // What they did not like is not the shop's business.
+    const theo = await stage.team("theo");
+    const { history } = await theo.call(getShopOrder, {
+      params: { shop: "cedar-and-sons", number: b ?? "" },
+    });
+    expect(history.map((h) => h.note)).not.toContain("taste");
   });
 
   it("knows one customer, signs them out, stops the account and lets it go again", async () => {

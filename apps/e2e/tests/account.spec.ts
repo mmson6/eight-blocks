@@ -125,7 +125,7 @@ test("a new name, a new email, and the old address takes it back", { tag: "@s43"
   await other.goto(stand.url + linkIn(mail.html, "email-back"));
   await expect(title(other)).toHaveText("Change it back?");
   await press(other, "Change it back");
-  await expect(title(other)).toHaveText(`It is ${DANA} again.`);
+  await expect(title(other)).toHaveText("Your old email is back.");
   await other.close();
   await page.goto("/account");
   await expect(title(page)).toHaveText("Sign in or join");

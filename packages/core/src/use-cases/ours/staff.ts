@@ -29,7 +29,10 @@ export interface OurStaff {
   }): Promise<void>;
   change(email: string, o: { readonly name?: string; readonly can?: StaffCan }): Promise<void>;
   remove(email: string, at: Date): Promise<void>;
-  hasPasskey(email: string, since: Date): Promise<void>;
+  /** From now on only this account opens our pages for them. */
+  hasPasskey(email: string, userId: string, since: Date): Promise<void>;
+  /** This account made the key of one of us, whatever its address is now. */
+  madeAKey(userId: string): Promise<boolean>;
   /** Their device is lost. Every key of theirs goes, every session ends, and the next one they make counts. */
   forgetPasskeys(email: string): Promise<void>;
 }
@@ -129,19 +132,27 @@ export function makeOurStaff({ unit, clock }: OurStaffDeps) {
         });
       }),
 
-    /** One of us, who has a key already, proves it before a key comes or goes. Everybody else may do as they like. */
-    mayChangePasskeys: (o: { readonly email: string; readonly isProven: boolean }): Promise<boolean> =>
+    /**
+     * One of us, who has a key already, proves it before a key comes or goes. Everybody else may do as they like. Whoever only reads the
+     * mailbox of one of us could also change the address of that account first, so the account is asked as well.
+     */
+    mayChangePasskeys: (o: {
+      readonly userId: string;
+      readonly email: string;
+      readonly isProven: boolean;
+    }): Promise<boolean> =>
       unit.run(SYSTEM, async (tx) => {
+        if (o.isProven) return true;
         const p = await tx.ourStaff.get(o.email.toLowerCase());
-        return p === null || p.passkeySince === null || o.isProven;
+        return !p?.passkeySince && !(await tx.ourStaff.madeAKey(o.userId));
       }),
 
-    passkeyAdded: (email: string): Promise<void> =>
+    passkeyAdded: (userId: string, email: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const at = clock.now();
         const p = await tx.ourStaff.get(email.toLowerCase());
         if (!p) return;
-        if (p.passkeySince === null) await tx.ourStaff.hasPasskey(p.email, at);
+        if (p.passkeySince === null) await tx.ourStaff.hasPasskey(p.email, userId, at);
         await tx.ourLog.write({
           by: p.email,
           what: "passkey",

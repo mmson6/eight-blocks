@@ -388,6 +388,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       expect((await mailTo(ANA, "agreement_stays"))[0]?.subject).toBe("Our agreement stays as it is");
       expect((await mike.call(getOurFees, {})).agreement).toMatchObject({ isComing: false, signed: 3 });
       expect((await log()).map(([what]) => what)).toEqual(["agreement_added", "agreement_added"]);
+      // The right one begins on the same day, and everybody hears of it as well.
+      await mike.call(addAgreement, { body: { startsOn: "2027-05-15", changes: ["What is right."], key } });
+      expect((await mailTo(ANA, "agreement_changes"))[0]?.text).toContain("What is right.");
     });
   });
 });

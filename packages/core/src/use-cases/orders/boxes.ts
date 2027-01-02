@@ -20,7 +20,7 @@ import { askCustomer } from "./clock";
 import { staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
-import { openLines } from "./money-back";
+import { isWithTheBank, openLines } from "./money-back";
 import {
   arrivesAt,
   becomeParcel,
@@ -31,6 +31,7 @@ import {
   wishIn,
 } from "./moving";
 import { isAsked } from "./one-trip";
+import { hasJustSaidWait } from "./questions";
 import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
@@ -343,6 +344,13 @@ async function isDelivered(it: Heard): Promise<void> {
     change: { fulfilledAt: news.at },
   });
   await tx.choices.close(order.id, "outdated", now);
+  // It was on its way back, they had paid for a second way, and here it is.
+  if (it.box.status === "returning" && (await secondPostageBack(tx, again, "not_arrived", now)))
+    await tx.outbox.add({
+      kind: "email",
+      email: "refund",
+      about: { orderId: order.id, because: "came_after_all" },
+    });
   await mail(it, "delivered");
 }
 
@@ -558,9 +566,9 @@ export const makeAskAboutLateBoxes =
         if (before?.kind === "returned") {
           if (!(await lostGoingBack(tx, order, before, now))) return 0;
         } else if (await tx.choices.openOf(order.id)) return 0;
-        if (before?.kind === "late" && now.getTime() - (before.answeredAt?.getTime() ?? 0) < 4 * 86_400_000)
-          return 0;
-        if (!(await isWaitedFor(tx, order))) return 0;
+        if (before?.kind === "late" && hasJustSaidWait(before, now)) return 0;
+        // Nothing can be offered while their bank decides about the money.
+        if (!(await isWaitedFor(tx, order)) || (await isWithTheBank(tx, order))) return 0;
         const goesBack = (await tx.boxes.last(order.id))?.status === "returning";
         // A new bag goes to the address that they have named for the way back.
         await askCustomer(tx, order, "late", now, { offers: wishIn(before?.offers ?? {}) });

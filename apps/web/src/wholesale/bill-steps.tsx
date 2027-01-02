@@ -10,7 +10,7 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 
 const WORDS = {
-  remind: { does: "Send a reminder", did: "We wrote to them" },
+  remind: { does: "Send a reminder", did: "Sent" },
   arrived: { does: "It arrived", did: "Paid" },
   not_arrived: { does: "It did not arrive", did: "Open again" },
 } as const;

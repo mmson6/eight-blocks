@@ -70,13 +70,14 @@ export function talkStore(trx: Scoped, now: () => Date): Talks {
         return t ?? null;
       }),
 
-    openOf: (orderId) =>
+    openOf: (orderId, with_) =>
       asSystem(trx, async () => {
         const t = await trx
           .selectFrom("support_thread")
           .select(["id", "about"])
           .where("order_id", "=", orderId)
-          .where("status", "!=", "closed")
+          .where("roastery_id", with_ === "shop" ? "is not" : "is", null)
+          .$if(with_ === "us", (q) => q.where("status", "!=", "closed"))
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();

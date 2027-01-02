@@ -852,7 +852,7 @@ export async function writeBooks(db: Kysely<DB>, shop: Shop, by: string): Promis
   for (const [from, until, due, taxed, paid, filed, number] of [
     ["2026-04-01", "2026-06-30", "2026-07-20", 27_143, 333, "2026-07-17", "1-884-201-776"],
     ["2026-07-01", "2026-09-30", "2026-10-20", 27_256, 381, "2026-10-18", "1-902-118-340"],
-    ["2026-10-01", "2026-12-31", "2027-01-20", 37_551, 553, "2027-01-19", "0-117-530-912"],
+    ["2026-10-01", "2026-12-31", "2027-01-20", 37_130, 547, "2027-01-19", "0-117-530-912"],
   ] as const) {
     // The whole sheet of that day: 1.75% came off for filing on time, and cafés took about a quarter of the rest.
     const tax = Math.round(paid / 0.9825);

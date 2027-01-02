@@ -934,7 +934,7 @@ export function shopMoved(
   };
 }
 
-export function friendPicksUp(o: OrderInMail, pageUrl: string | null = null): Mail {
+export function friendPicksUp(o: OrderInMail, pageUrl: string): Mail {
   const from = w.firstName(o.name);
   const bags = o.bags.reduce((n, b) => n + b.quantity, 0);
   const until = o.holdUntil
@@ -952,7 +952,7 @@ export function friendPicksUp(o: OrderInMail, pageUrl: string | null = null): Ma
       { code: o.code },
       { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },
       // The page says it when something changes, and it has "I am here".
-      ...(pageUrl ? [{ button: "Open the page for the pickup", to: pageUrl }] : []),
+      { button: "Open the page for the pickup", to: pageUrl },
       directionsTo(o),
     ],
   };

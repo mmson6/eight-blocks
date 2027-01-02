@@ -50,7 +50,7 @@ export function StopBatch({
   const days = look.roasts.filter((r) => r.product === c.product);
   const open = (product: string, roasted: string) => {
     setTyped(null);
-    router.replace(paths.shop(shop, "problems/stop", { coffee: product, roasted }), { scroll: false });
+    router.replace(paths.stopRoast(shop, { coffee: product, roasted }), { scroll: false });
   };
   const stop = () => {
     if (message.trim().length < 3) return setWrong("Write what people should know.");

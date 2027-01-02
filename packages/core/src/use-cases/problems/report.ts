@@ -1,4 +1,5 @@
 import { CHOICES, whenSilent } from "../../orders/choices";
+import { wasOpen } from "../../orders/hold";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { firstOrderDiscount } from "../../pricing/first-order";
 import { answerBy } from "../../problems/answer-by";
@@ -9,15 +10,16 @@ import type { Clock } from "../../shared/clock";
 import { REPORT_WAITS_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
-import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { addDays, daysBetween, nextWorkday, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
+import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
 import { oneByOne } from "../one-by-one";
-import { ring } from "../orders/arrivals";
+import { isOpenNow, ring } from "../orders/arrivals";
 import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
-import { giveAmountBack } from "../orders/money-back";
+import { giveDiscountBack, isWithTheBank } from "../orders/money-back";
 import { eveningOf, isShopsDelay } from "../orders/moving";
 import { shopAnswersBy } from "../orders/promises";
 import { startTalk } from "../talk";
@@ -132,7 +134,9 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
     case "came_back_address":
     case "came_back_carrier":
       return false;
+    // While nobody has to be there it is no mistake of the shop. Somebody can also say it in the evening, at home.
     case "shop_closed":
+      return fulfillment === "pickup" && status === "ready" && wasOpen(order.shop, order.readyAt ?? now, now);
     case "not_ready":
     case "not_found":
       return fulfillment === "pickup" && status === "ready";
@@ -147,6 +151,10 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
       return MAY_BE_IN_HAND.includes(status);
   }
 }
+
+/** "The shop is closed": for somebody who stands there. */
+export const canSayClosed = (order: OrderRecord, now: Date): boolean =>
+  canReport(order, "shop_closed", now) && isOpenNow(order.shop, now);
 
 /** After the last day we had promised. */
 export const isLate = (order: OrderRecord, now: Date): boolean =>
@@ -254,7 +262,9 @@ export const makeReportProblem =
       if (seen.tasteRefundOn && decision.next === "no") answers.before = seen.tasteRefundOn;
       const wants: Remedy = wish.wants ?? HANDLING[kind].remedies[0] ?? "answer";
       const by = byCustomer(who);
-      return THEN[decision.next]({
+      // Their bank has the money already, or is about to decide. What the rule would give, they would have twice.
+      const next = gives(decision.next) && (await isWithTheBank(tx, order)) ? "person" : decision.next;
+      return THEN[next]({
         ...{ tx, order, kind, wish, wants, answers, affected, before, photos, money, by, now },
         pays: decision.pays,
         isForBatch: decision.checkBatch,
@@ -321,6 +331,10 @@ async function solve(it: Told, reportId: string, wants: SolvedWith): Promise<voi
   await mail(it, done.with === "new_bag" ? "problem_solved" : "refund", reportId);
 }
 const wanted = (it: Told): SolvedWith => (it.wants === "refund" ? "refund" : "new_bag");
+
+/** After these something goes back without a person. When somebody could get hurt, we call in any case. */
+const gives = (next: ReturnType<typeof decideProblem>["next"]): boolean =>
+  next === "solve" || next === "try" || next === "check";
 
 /** What the rule can say, and what happens then. */
 const THEN: Readonly<
@@ -406,11 +420,12 @@ async function weCall(it: Told): Promise<Reported> {
   const stop = { shop: order.shop, kind: "safety", by: "rule", actor: null, message, now } as const;
   const stops = affected.item ? await stopBag(tx, affected.item, stop) : [];
   await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
-  if (money.coffee > 0) {
+  const isPaidBack = money.coffee > 0 && !(await isWithTheBank(tx, order));
+  if (isPaidBack) {
     await give(it, reportId, "refund");
     await answeredByReport(tx, order.id, stops, now);
   }
-  await mail(it, money.coffee > 0 ? "refund" : "report_got", reportId);
+  await mail(it, isPaidBack ? "refund" : "report_got", reportId);
   await tellShop(it, reportId);
   return { reportId, next: "calling" };
 }
@@ -432,7 +447,7 @@ async function discountComes(it: Told): Promise<Reported> {
     return { reportId: await write(it, "closed"), next: "fine" };
   const reportId = await write(it, "approved");
   const { amount } = missing;
-  await giveAmountBack(tx, { order, amount, reason: "discount", by: "rule", reportId, now });
+  await giveDiscountBack(tx, { order, amount, reportId, now });
   await mail(it, "refund", reportId);
   return { reportId, next: "solved" };
 }
@@ -635,6 +650,21 @@ export async function reportAndOrder(
   if (report.itemId && !item) throw new NotFound("order line");
   return { report, order, affected: { item, bags: report.bags } };
 }
+
+/** Somebody waits longer for one of us than the hours that we have named. We hear it once a day, on a working day. */
+export const makeRingLateAnswers =
+  ({ unit, clock }: ReportDeps) =>
+  (): Promise<number> =>
+    unit.run(SYSTEM, async (tx) => {
+      const now = clock.now();
+      const today = localTime(now, OUR_TIME_ZONE).day;
+      if (nextWorkday(today) !== today) return 0;
+      const waiting = await tx.problems.waitForUs(now);
+      const late = waiting.filter((x) => "answerBy" in x && x.answerBy < now).length;
+      if (late === 0 || !(await tx.once(`answers late ${today}`))) return 0;
+      await tx.outbox.add({ kind: "alarm", about: { what: "answers_late", many: String(late), day: today } });
+      return 1;
+    });
 
 /** No photo, or no answer to our question, for a week: closed. It can be told again until the days for it are over. */
 export const makeCloseQuietReports =

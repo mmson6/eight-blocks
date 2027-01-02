@@ -165,7 +165,7 @@ function Where({ place: p }: { readonly place: Place }) {
         />
       </Rows>
       {p.addressWaits ? (
-        <Hint icon="clock">{`${p.addressWaits} waits for our look. In the first week we check a new address, so nobody can send your customers somewhere else.`}</Hint>
+        <Hint icon="clock">{`${p.addressWaits.after} waits for our look. ${w.WHY_IT_WAITS[p.addressWaits.because]}`}</Hint>
       ) : null}
     </>
   );

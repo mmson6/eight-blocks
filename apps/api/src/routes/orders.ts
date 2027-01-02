@@ -27,7 +27,6 @@ import {
   type Refund,
   reportProblem,
   sendPhoto,
-  sendToFriend,
   turnedUp,
   wasItAllRight,
   writeAboutOrder,
@@ -190,7 +189,8 @@ export function orderView(app: App, page: OrderOnPage): Order {
     regular: page.regular,
     shipInstead: page.shipInstead,
     stops: [...page.stops],
-    talkId: page.talkId,
+    talks: [...page.talks],
+    canSayClosed: page.canSayClosed,
     wallet: walletOf(app, page),
     friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
     counterName: page.counterName,
@@ -305,10 +305,6 @@ export function orderRoutes(open: Open, app: App) {
     if (answer.status === "declined") return { ...answer, because: answer.because as "ask_the_bank" };
     return answer;
   });
-  open(sendToFriend, async ({ who, params, body }) => {
-    await app.sendToFriend(who, params.number, body.email);
-    return done;
-  });
   open(buyItAgain, async ({ who, params, body }) => {
     await app.buyItAgain(who, params.number, {
       itemId: body.item,
@@ -418,7 +414,9 @@ export function orderRoutes(open: Open, app: App) {
 
   // ---- Talking with us ------------------------------------------------------------------------------
 
-  open(getTalk, async ({ who, params }) => talkView(await orders.talkAbout(who, params.number)));
+  open(getTalk, async ({ who, params, query }) =>
+    talkView(await orders.talkAbout(who, params.number, query.with)),
+  );
   open(listTalks, async ({ me }) => {
     if (!me) throw new Refused("sign_in");
     const talks = await orders.talks({ kind: "user", userId: me.userId });
@@ -433,6 +431,7 @@ export function orderRoutes(open: Open, app: App) {
     await app.writeToUs(who, {
       body: body.body,
       orderNumber: params.number,
+      with: body.with,
       talkId: null,
       email: null,
       about: null,
@@ -453,7 +452,7 @@ export function orderRoutes(open: Open, app: App) {
   open(wasItAllRight, async ({ who, params, body }) => {
     const about = body.report
       ? { number: params.number, reportId: body.report }
-      : { talkId: (await orders.talkAbout(who, params.number)).id };
+      : { talkId: (await orders.talkAbout(who, params.number, body.with)).id };
     await app.wasItAllRight(who, about, body.yes, body.note ?? null);
     return done;
   });

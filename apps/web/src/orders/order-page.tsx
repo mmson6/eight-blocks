@@ -562,8 +562,13 @@ function Below({ order: o }: { readonly order: Order }) {
             {nobodyCame ? "Something went wrong" : "Something is wrong"}
           </ButtonLink>
         )}
-        {is === "ready" ? <ShopIsClosed order={o} /> : null}
-        {o.talkId && !waits ? (
+        {o.canSayClosed ? <ShopIsClosed order={o} /> : null}
+        {o.talks.includes("shop") ? (
+          <ButtonLink to={paths.order(o.number, "talk", { with: "shop" })} look="second">
+            {w.lineFrom(o.shop.name)}
+          </ButtonLink>
+        ) : null}
+        {o.talks.includes("us") && !waits ? (
           <ButtonLink to={paths.order(o.number, "talk")} look="second">
             Our conversation
           </ButtonLink>

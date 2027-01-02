@@ -6,6 +6,16 @@ import { byId, shop } from "./fields";
 // Days, hours, the page and the links of a shop (Web 8.6 to 8.10, 8.18, 8.19, 8.25).
 
 const text = (max: number) => z.string().trim().max(max);
+/**
+ * A new name, address or phone that waits for our look. `new_town`: nobody has looked up its sales tax. `our_look`: nothing of that is true anymore, and
+ * nobody of us has been here yet.
+ */
+const Waits = z.object({
+  field: z.enum(["name", "address", "phone"]),
+  now: z.string(),
+  after: z.string(),
+  because: z.enum(["first_week", "somebody_else", "new_town", "our_look"]),
+});
 /** Minutes after midnight. */
 const Minutes = z.number().int().min(0).max(1439);
 
@@ -209,8 +219,8 @@ export const Place = z.object({
   ships: z.boolean(),
   shipsTo: z.array(z.string()),
   freeFromCents: Cents.nullable(),
-  /** In the first week a new address waits for our look. */
-  addressWaits: z.string().nullable(),
+  /** A new address that waits for our look. */
+  addressWaits: Waits.nullable(),
   /** So many regular orders go on in each way. If the shop gives one up, these people have to pick the other one. */
   regular: z.object({ pickup: z.number(), shipping: z.number() }),
 });
@@ -233,7 +243,7 @@ export const savePlace = endpoint({
   path: "/v1/roaster/:shop/place",
   door: "manager",
   weType: true,
-  what: "Hours count at once. A new address waits for us in the first week.",
+  what: "Hours count at once. A new address waits for us in the first week, and in a town that is new to us.",
   params: shop,
   body: z.object({
     pickup: z.boolean().optional(),
@@ -288,9 +298,7 @@ export const PageOfShop = z.object({
   hours: z.array(OpenWindow),
   photos: z.array(z.object({ id: z.string(), url: z.string(), alt: z.string() })),
   /** Changes that wait for our look. */
-  waits: z.array(
-    z.object({ field: z.enum(["name", "address", "phone"]), now: z.string(), after: z.string() }),
-  ),
+  waits: z.array(Waits),
   /** Still in the first week, when a new name, address or phone waits. */
   protected: z.boolean(),
   protectedUntil: Day.nullable(),

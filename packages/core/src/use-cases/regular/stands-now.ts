@@ -19,7 +19,7 @@ import type { PlainDate } from "../../shared/plain-date";
 import type { MenuCoffee } from "../menu";
 import type { Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
-import { sizeOf, whyNot } from "./terms";
+import { whyNotNow } from "./terms";
 
 /** One of the next days. `plannedOn`: the day of the rhythm. `on`: the day of its roast, as far as we know it. */
 interface ComingTurn {
@@ -38,7 +38,7 @@ export interface StandsNow {
 /** What is true about a regular order, for every page, list and letter about it. */
 export async function standsNow(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Date): Promise<StandsNow> {
   const { timeZone, pausedUntil } = coffee.shop;
-  const stands = { why: whyNot(coffee, sizeOf(coffee, r), r.get), backOn: pausedUntil };
+  const stands = { why: await whyNotNow(tx, coffee, r), backOn: pausedUntil };
   const today = localTime(now, timeZone).day;
   const lastDay = await tx.notices.lastOrderOn(r.shopId);
   const facts = r.status === "active" ? await comingTurns(tx, r, coffee, { today, lastDay }) : [];

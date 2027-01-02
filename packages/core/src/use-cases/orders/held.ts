@@ -1,5 +1,6 @@
 import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
+import type { StopRecord } from "../problems/stops";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { coffeesIn } from "./in-a-set";
 
@@ -27,18 +28,42 @@ export function stayedThere(
     /** When the label of its box was asked for. */
     readonly labelAt: Date | null;
   },
-  stop: { readonly stoppedAt: Date; readonly reopenedAt: Date | null },
+  stop: {
+    readonly stoppedAt: Date;
+    readonly reopenedAt: Date | null;
+    /** A tablet without a signal did not know of it, and gave the bag away (`Stops.gaveAway`). */
+    readonly leftAllTheSame: boolean;
+  },
 ): boolean {
+  if (stop.leftAllTheSame) return false;
   const at = o.get === "pickup" ? o.gotItAt : o.labelAt;
   return at !== null && stop.stoppedAt < at && (stop.reopenedAt === null || stop.reopenedAt > at);
 }
 
-/** The bags of this order that are from the stopped roast. */
+/** The bags of this order that are from the stopped roast, or planned in it (`IS_OF_STOP` in the database). */
 export const stoppedItems = (
   order: Pick<OrderRecord, "items">,
   stop: { readonly productId: string; readonly roastedOn: PlainDate },
 ): OrderItem[] =>
-  order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
+  order.items.filter(
+    (i) => coffeesIn(i).includes(stop.productId) && (i.roastedOn ?? i.roastOn) === stop.roastedOn,
+  );
+
+/**
+ * May this customer read that it is fine again? Not while another coffee in the same bag is still stopped: it is in a set, and what we say about one of
+ * them somebody would take for all.
+ */
+export async function isFineForThem(
+  tx: Tx,
+  order: Pick<OrderRecord, "id" | "items">,
+  stop: Pick<StopRecord, "id" | "productId" | "roastedOn" | "reopenedAt">,
+): Promise<boolean> {
+  if (stop.reopenedAt === null) return false;
+  const running = (await tx.stops.runningOn(order.id)).filter((s) => s.kind === "safety" && s.id !== stop.id);
+  return !stoppedItems(order, stop).some((i) =>
+    running.some((s) => stoppedItems({ items: [i] }, s).length > 0),
+  );
+}
 
 /**
  * What stands on their receipt: the stopped coffee, or the set that it is in. Nobody looks for a coffee that they never chose, and a warning that
@@ -54,14 +79,20 @@ export function boughtAs(
 }
 
 /**
- * A bag has left this order: nobody could find it, or its money went back. If it was from a stopped roast, there is nothing left to choose about
- * it. Without this the clock would look for it every morning.
+ * A bag has left this order: nobody could find it, its money went back, or it comes from another roast now. If it was from a stopped roast, there is
+ * nothing left to choose about it. Without this the clock would look for it every morning.
  */
-export async function settleStops(tx: Tx, orderId: string, now: Date): Promise<void> {
+export async function settleStops(
+  tx: Tx,
+  orderId: string,
+  now: Date,
+  /** Nobody can have handed them a bag of that roast, so whoever was not told yet hears nothing. */
+  neverHadIt = false,
+): Promise<void> {
   const open = await tx.stops.openOf(orderId);
   if (open.length === 0) return;
   const order = await tx.orders.get({ id: orderId });
-  for (const stop of open)
-    if (stoppedItems(order, stop).length === 0)
-      await tx.stops.choose(stop.id, orderId, "settled", "time", now);
+  for (const stop of open.filter((s) => stoppedItems(order, s).length === 0))
+    if (neverHadIt && !stop.toldAt) await tx.stops.removeOrder(stop.id, orderId);
+    else await tx.stops.choose(stop.id, orderId, neverHadIt ? "other_roast" : "settled", "time", now);
 }

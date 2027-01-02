@@ -3,6 +3,7 @@ import {
   boxPrice,
   canBeBought,
   closedDaysOf,
+  firstOrderAt,
   forLists,
   hoursFromToday,
   type InList,
@@ -15,12 +16,14 @@ import {
   readyNow,
   roastsFor,
   singleDaysOf,
+  type Visitor,
   type Who,
 } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { customerOf } from "../customer";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
+import { shoppingStore } from "../stores/shopping";
 import { day, inPublic, iso, type Market, plain, type ShopBase, warningsOf } from "./shop-base";
 
 // The roasters of a city, and the page of one of them.
@@ -28,6 +31,7 @@ import { day, inPublic, iso, type Market, plain, type ShopBase, warningsOf } fro
 export function roasterPages(base: ShopBase) {
   const {
     now,
+    secrets,
     fileUrl,
     open,
     marketOf,
@@ -42,7 +46,6 @@ export function roasterPages(base: ShopBase) {
     photo,
     look,
     card,
-    firstOrderAt,
     sellerOf,
   } = base;
   return {
@@ -95,7 +98,7 @@ export function roasterPages(base: ShopBase) {
         };
       }),
 
-    roaster: (who: Who, slug: string, near: string | undefined, email: string | null) =>
+    roaster: (who: Who, slug: string, near: string | undefined, seen: Visitor) =>
       open(who, async (trx) => {
         const l = await trx
           .selectFrom("listing as l")
@@ -184,7 +187,7 @@ export function roasterPages(base: ShopBase) {
           nearby: inRoasterOrder(others, at ?? from)
             .slice(0, 2)
             .map((x) => ({ ...bare(x), miles: milesFrom(x.at) })),
-          ...(shop ? await ofAShop(trx, shop, l, { who, email, from }) : await ofAListing(trx, l, market)),
+          ...(shop ? await ofAShop(trx, shop, l, { who, seen, from }) : await ofAListing(trx, l, market)),
         };
       }),
   };
@@ -197,9 +200,9 @@ export function roasterPages(base: ShopBase) {
       readonly pause_reason: string | null;
       readonly claimed_at: Date | null;
     },
-    asks: { readonly who: Who; readonly email: string | null; readonly from: Place | null },
+    asks: { readonly who: Who; readonly seen: Visitor; readonly from: Place | null },
   ) {
-    const { who, email, from } = asks;
+    const { who, seen, from } = asks;
     // Its own coffees as they are now, so that somebody who has just changed one sees it here.
     const menu = (await loadMenu(trx, now(), { roasteryIds: [shop.id] }))
       .filter(canBeBought)
@@ -230,7 +233,12 @@ export function roasterPages(base: ShopBase) {
       freeShippingFromCents: shop.freeShippingFrom as number | null,
       open: shop.takesOrders && menu.length > 0,
       away: shop.takesOrders ? null : { until: shop.pausedUntil, why: l.pause_reason },
-      firstOrderCents: await firstOrderAt(trx, who, email, shop),
+      firstOrderCents: await firstOrderAt(
+        shoppingStore(trx, now, secrets),
+        now(),
+        { shop, coffees: menu },
+        seen,
+      ),
       since: l.claimed_at && day(l.claimed_at, shop.timeZone),
       following: who.kind === "user" ? await isFollowed(who.userId) : null,
       ready: readyNow(menu).map(card),

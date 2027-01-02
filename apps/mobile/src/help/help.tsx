@@ -29,9 +29,15 @@ export function HelpScreen() {
               key={t.id}
               icon="talk"
               sign={t.state.is === "open" ? "gray" : "green"}
-              title={t.state.is === "open" ? "We are on it" : "We answered"}
+              title={
+                t.state.is === "open"
+                  ? "We are on it"
+                  : t.with === "shop" && t.shop
+                    ? w.lineFrom(t.shop)
+                    : "We answered"
+              }
               sub={t.orderNumber ? `About ${t.orderNumber}` : w.shorten(firstLine(t), 60)}
-              to={t.orderNumber ? paths.talk(t.orderNumber) : paths.thread(t.id)}
+              to={t.orderNumber ? paths.talk(t.orderNumber, t.with) : paths.thread(t.id)}
             />
           ))}
         </Rows>

@@ -16,6 +16,7 @@ import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import type { NoteAbout, NumbersSetting } from "./desk";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
+import { beginsOn, changeRegular, keepsPast } from "./regular-costs";
 import { checkDay } from "./review";
 import { type FirstCost, looksLikeASlip, usualAt } from "./setup";
 
@@ -62,12 +63,15 @@ const WEEKS_BACK = 26;
 
 export function makeNumbersTyping(deps: NumbersDeps) {
   const change = changing(deps);
-  const checkWeek = (at: OpenNumbers, week: PlainDate) => {
-    if (
-      mondayOf(week) !== week ||
-      week > at.book.lastWeek ||
-      week < addDays(at.book.lastWeek, -7 * WEEKS_BACK)
-    )
+  /** The form for the state asks for every day of its period, so a shop that files once a year types further back. */
+  const isTooOld = async (at: OpenNumbers, day: PlainDate, usual: PlainDate): Promise<boolean> => {
+    if (day >= usual) return false;
+    const tax = await at.salesTax();
+    return tax === null || day < mondayOf(tax.from);
+  };
+  const checkWeek = async (at: OpenNumbers, week: PlainDate) => {
+    const isWeek = mondayOf(week) === week && week <= at.book.lastWeek;
+    if (!isWeek || (await isTooOld(at, week, addDays(at.book.lastWeek, -7 * WEEKS_BACK))))
       throw new Refused("invalid_request", { field: "week" });
   };
 
@@ -145,7 +149,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
         await tx.numbers.madeOf(m.shopId, coffeeId, made);
       }),
 
-    /** Rent, wages, power (Web 18.3). A row that was emptied ends today. */
+    /** Rent, wages, power (Web 18.3). What is changed here counts from today on. A row that was emptied had its last day yesterday. */
     shopCosts: (
       m: Member,
       rows: readonly {
@@ -163,25 +167,24 @@ export function makeNumbersTyping(deps: NumbersDeps) {
           );
           if (mine.length > 1) continue;
           const [old] = mine;
+          const { every } = row;
           if (!row.cents) {
-            if (old) await tx.numbers.forgetRegular(m.shopId, old.id);
+            if (!old) continue;
+            const isUsed = keepsPast(old, today) || desk.expenses.some((e) => e.regularId === old.id);
+            if (isUsed) await tx.numbers.saveRegular(m.shopId, { ...old, endedOn: addDays(today, -1) }, now);
+            else await tx.numbers.forgetRegular(m.shopId, old.id);
             continue;
           }
-          if (old && old.amount === row.cents && old.every === row.every) continue;
-          await tx.numbers.saveRegular(
-            m.shopId,
-            {
-              id: old?.id ?? null,
-              name: old?.name ?? COST_NAME[row.category],
-              category: row.category,
-              amount: row.cents,
-              every: row.every,
-              nextOn: old && old.every === row.every ? old.nextOn : firstDue(row.every, today),
-              startsOn: old?.startsOn ?? null,
-              endedOn: null,
-            },
-            now,
-          );
+          const said = { category: row.category, amount: row.cents, every, endedOn: null };
+          if (!old) {
+            const first = { ...said, name: COST_NAME[row.category], nextOn: firstDue(every, today) };
+            const startsOn = beginsOn(desk.regular, first, today);
+            await tx.numbers.saveRegular(m.shopId, { ...first, id: null, startsOn }, now);
+          } else if (old.amount !== row.cents || old.every !== every) {
+            const nextOn = old.every === every ? old.nextOn : firstDue(every, today);
+            const other = { ...said, name: old.name, nextOn };
+            await changeRegular(tx, m.shopId, old, other, { from: today, today, now });
+          }
         }
       }),
 
@@ -189,7 +192,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
     week: (m: Member, t: WeekTyped): Promise<void> =>
       change(m, async (at) => {
         const { tx, book, desk, today, now } = at;
-        checkWeek(at, t.week);
+        await checkWeek(at, t.week);
         const until = addDays(t.week, 6);
         // The file of a place knows more. Nobody counts a week twice.
         const isCovered = (place: OwnPlace) =>
@@ -242,7 +245,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
             ? [{ from: o.week, until: addDays(o.week, 6) }]
             : o.days.map((d) => ({ from: d, until: d }));
         for (const r of ranges) {
-          if (r.until >= today || r.from < addDays(today, -400))
+          if (r.until >= today || (await isTooOld(at, r.from, addDays(today, -400))))
             throw new Refused("invalid_request", { field: "days" });
           await tx.numbers.total(
             m.shopId,

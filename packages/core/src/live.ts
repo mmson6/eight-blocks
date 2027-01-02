@@ -73,6 +73,7 @@ export {
   type OurShare,
 } from "./quality/how-it-goes";
 export { changesFrom, comesNext, type RegularNow, regularIsOn, type TurnNow } from "./regular/regular-now";
+export { isNotSo, type NotSo } from "./regular/rhythm";
 export type { CertificateNow } from "./shared/certificate";
 export * from "./shared/limits";
 export { atLocal, localTime } from "./shared/local-time";

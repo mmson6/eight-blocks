@@ -6,12 +6,19 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { MenuShop } from "../menu";
-import { oneByOne } from "../one-by-one";
+import { allOf, oneByOne } from "../one-by-one";
 import { byCustomer } from "../orders/customer";
-import { stoppedItems } from "../orders/held";
+import { isFineForThem, stoppedItems } from "../orders/held";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
-import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
+import {
+  endWithMoneyBack,
+  giveMoneyBack,
+  isWithTheBank,
+  openBags,
+  openLines,
+  priceOfBags,
+} from "../orders/money-back";
 import { isComingBack, secondPostageBack } from "../orders/moving";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
@@ -64,7 +71,8 @@ export interface NewStop {
 /** Off the shelf at once. The rule does not write to people by itself: a phone rings, and one of us does (Web 10.25). */
 export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   const running = await tx.stops.running(o.productId, o.roastedOn, o.kind);
-  if (running) return running;
+  // The rule can have stopped it a minute ago, and has told nobody yet.
+  if (running) return o.by === "rule" ? running : tellPeople(tx, running, o.shop, o.message, o.now);
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
   // The next person at the counter may be asking for it already.
@@ -192,8 +200,11 @@ export async function takeStopBack(tx: Tx, stop: StopRecord, now: Date): Promise
   await tx.stops.reopen(stop.id, now);
   if (!stop.toldAt) return;
   if (stop.kind === "safety") {
-    for (const orderId of await tx.stops.whoWasTold(stop.id))
+    for (const orderId of await tx.stops.whoWasTold(stop.id)) {
+      const order = await tx.orders.get({ id: orderId });
+      if (!(await isFineForThem(tx, order, { ...stop, reopenedAt: now }))) continue;
       await tx.outbox.add({ kind: "email", email: "false_alarm", about: { orderId, stopId: stop.id } });
+    }
   }
   for (const { id } of await tx.wholesale.withCoffee(stop))
     await tx.outbox.add({
@@ -218,6 +229,8 @@ export const makeReopenBatch =
 
 /** "settled": they had their money, or a new bag, before. */
 export type AfterStop = "new_bag" | "refund" | "settled";
+/** "other_roast": their bag was moved to another roast, or nobody can make it now. They never had it in their hands. */
+export type StopChoice = AfterStop | "other_roast";
 
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =
@@ -300,6 +313,9 @@ async function afterStop(
   return "refund";
 }
 
+/** Somebody can also have joined late. After these days nobody looks for a letter that was not opened. */
+const WRITE_AGAIN_DAYS = 7;
+
 /**
  * Whoever has a bag of a stopped roast that nobody knew of hears it. And at 8:00 am: who did not open the email gets it once more, and whoever said
  * nothing in time gets the money.
@@ -309,29 +325,46 @@ export const makeFollowUpStops =
   async (): Promise<number> => {
     const now = clock.now();
     await unit.run(SYSTEM, (tx) => joinStops(tx, now));
-    const waiting = await unit.run(SYSTEM, (tx) => tx.stops.waiting());
-    return oneByOne(waiting, async (w) => {
-      const { day, minutes } = localTime(now, w.timeZone);
-      if (minutes < 8 * 60) return 0;
-      if (day > w.chooseBy || (w.kind === "safety" && day === w.chooseBy)) {
-        return unit.run(SYSTEM, async (tx) => {
-          const order = await tx.orders.get({ id: w.orderId });
-          // Chosen in the same minute. Any other no is a mistake of ours, and somebody waits for their money, so it is never swallowed.
-          if (await tx.stops.choiceOf(w.stopId, w.orderId)) return 0;
-          await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
-          return 1;
-        });
-      }
-      if (!w.read && day > localTime(w.toldAt, w.timeZone).day) {
-        await unit.run(SYSTEM, async (tx) => {
-          if (!(await tx.once(`stop:${w.stopId}:${w.orderId}:again`))) return;
-          await tx.outbox.add({
-            kind: "email",
-            email: w.kind === "safety" ? "do_not_drink" : "batch_not_right",
-            about: { orderId: w.orderId, stopId: w.stopId, again: "yes" },
-          });
-        });
-      }
-      return 0;
-    });
+    return allOf(
+      () => writeOnceMore({ unit, clock }),
+      () => giveMoneyToSilent({ unit, clock }),
+    );
   };
+
+const isMorning = (now: Date, timeZone: string): boolean => localTime(now, timeZone).minutes >= 8 * 60;
+
+/** The money is no reason to stop warning somebody. So this asks who has not opened the letter, and not what they get. */
+async function writeOnceMore({ unit, clock }: StopDeps): Promise<number> {
+  const now = clock.now();
+  const since = new Date(now.getTime() - WRITE_AGAIN_DAYS * 86_400_000);
+  return oneByOne(await unit.run(SYSTEM, (tx) => tx.stops.notOpened(since)), (w) => {
+    const isNextDay = localTime(now, w.timeZone).day > localTime(w.toldAt, w.timeZone).day;
+    if (!isNextDay || !isMorning(now, w.timeZone)) return Promise.resolve(0);
+    return unit.run(SYSTEM, async (tx) => {
+      if (!(await tx.once(`stop:${w.stopId}:${w.orderId}:again`))) return 0;
+      const email = w.kind === "safety" ? "do_not_drink" : "batch_not_right";
+      const about = { orderId: w.orderId, stopId: w.stopId, again: "yes" };
+      await tx.outbox.add({ kind: "email", email, about });
+      return 1;
+    });
+  });
+}
+
+async function giveMoneyToSilent({ unit, clock }: StopDeps): Promise<number> {
+  const now = clock.now();
+  return oneByOne(await unit.run(SYSTEM, (tx) => tx.stops.waiting()), (w) => {
+    const { day } = localTime(now, w.timeZone);
+    const isOver = day > w.chooseBy || (w.kind === "safety" && day === w.chooseBy);
+    if (!isOver || !isMorning(now, w.timeZone)) return Promise.resolve(0);
+    return unit.run(SYSTEM, async (tx) => {
+      const order = await tx.orders.get({ id: w.orderId });
+      // Chosen in the same minute. Any other no is a mistake of ours, and somebody waits for their money, so it is never swallowed.
+      if (await tx.stops.choiceOf(w.stopId, w.orderId)) return 0;
+      // Their bank decides about the money first. If they get it there, nothing is open anymore (`endAtTheBank`).
+      const isOpen = openLines(stoppedItems(order, await tx.stops.get(w.stopId))).length > 0;
+      if (isOpen && (await isWithTheBank(tx, order))) return 0;
+      await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
+      return 1;
+    });
+  });
+}

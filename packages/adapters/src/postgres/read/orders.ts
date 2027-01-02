@@ -3,13 +3,13 @@ import {
   addDays,
   addressForGiver,
   allowedActions,
-  arrivesAt,
   bestDays,
   boughtAs,
   type Cents,
   type Clock,
   canBeFetched,
   canReadAtCounter,
+  canSayClosed,
   cents,
   dayOfBag,
   type FlavorFamily,
@@ -17,7 +17,7 @@ import {
   holdLonger,
   isAwaited,
   isComingBack,
-  leavesNext,
+  isFineForThem,
   leftLate,
   localTime,
   type MenuCoffee,
@@ -27,6 +27,7 @@ import {
   NotFound,
   newBagFor,
   newBagsFor,
+  nextBoxDays,
   nextRoastOf,
   type OpenChoice,
   type OrderAction,
@@ -47,9 +48,11 @@ import {
   refundNow,
   reportNow,
   type Secrets,
+  type StopChoice,
   stayedThere,
   stoppedItems,
   TASTE_INSTEAD,
+  type TalkWith,
   type Tx,
   WARNING_DAYS,
   type Who,
@@ -94,6 +97,7 @@ export interface OrderOnPage {
   readonly state: OrderNow;
   readonly today: PlainDate;
   readonly allowed: readonly OrderAction[];
+  readonly canSayClosed: boolean;
   readonly code: string;
   readonly roastedAt: Date | null;
   readonly readyAt: Date | null;
@@ -165,15 +169,14 @@ export interface OrderOnPage {
     readonly kind: "quality" | "safety";
     readonly coffee: string;
     readonly roastedOn: PlainDate;
-    /** "settled": they had their money, or a new bag, before. */
-    readonly choice: "new_bag" | "refund" | "settled" | null;
+    readonly choice: StopChoice | null;
     readonly bags: number;
     readonly chooseBy: PlainDate | null;
     readonly fineAgain: boolean;
     /** They picked up the rest, and this bag stayed in the shop. */
     readonly stayed: boolean;
   }[];
-  readonly talkId: string | null;
+  readonly talks: TalkWith[];
   readonly again: readonly Wish[];
   readonly askAbout: string | null;
   readonly friend: { readonly since: Date; readonly email: string | null } | null;
@@ -330,7 +333,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           const row = await trx
             .selectFrom("batch_stop_order as b")
             .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
-            .select(["b.choice", "s.product_id", "s.roasted_on", "s.stopped_at"])
+            .select(["b.choice", "s.id", "s.product_id", "s.roasted_on", "s.stopped_at", "s.reopened_at"])
             .where("b.batch_stop_id", "=", id)
             .where("b.order_id", "=", order.id)
             .where("s.told_at", "is not", null)
@@ -343,14 +346,17 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             .where("order_id", "=", order.id)
             .where("read_at", "is", null)
             .execute();
-          const stopped = stoppedItems(order, { productId: row.product_id, roastedOn: row.roasted_on });
+          const stopped = stoppedItems(order, stopOf(row));
           const bad = openLines(stopped);
           const back = await moneyForCoffee(tx, order, priceOfBags(bad));
           const plan = bad.length > 0 ? await newBagsFor(tx, order, bad, now) : null;
           const card = await cardOf(trx, order.checkoutId);
           const isSettled = row.choice === "settled" || (row.choice === null && bad.length === 0);
           return {
-            stop: await stopOnPage(trx, id, now),
+            stop: {
+              ...(await stopOnPage(trx, id, now)),
+              fineAgain: await isFineForThem(tx, order, stopOf(row)),
+            },
             refundCents:
               row.choice === "refund" ? await givenAfterStop(trx, order.id, row.stopped_at) : back.amount,
             card,
@@ -361,7 +367,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
               bags: bad.reduce((n, b) => n + b.bags, 0),
             },
             choice: !isSettled
-              ? (row.choice as "new_bag" | "refund" | null)
+              ? (row.choice as Exclude<typeof row.choice, "settled">)
               : stopped.some((i) => i.replaced > 0)
                 ? ("had_new_bag" as const)
                 : ("had_money" as const),
@@ -369,13 +375,14 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         });
       }),
 
-    talkAbout: (who: Who, number: string) =>
+    talkAbout: (who: Who, number: string, with_: TalkWith) =>
       read(who, async (trx, _tx, now) => {
         const order = await mine(trx, number, now);
         const seen = await trx
           .selectFrom("support_thread")
           .select("id")
           .where("order_id", "=", order.id)
+          .where("roastery_id", with_ === "shop" ? "is not" : "is", null)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
@@ -577,28 +584,28 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       "s.stopped_at",
       "p.name",
       "b.choice",
+      "b.left_all_the_same",
     ])
     .where("b.order_id", "=", id)
     .where("s.told_at", "is not", null)
     .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
     .execute();
-  const talk = await trx
+  const talks = await trx
     .selectFrom("support_thread")
-    .select("id")
+    .select("roastery_id")
     .where("order_id", "=", id)
-    .orderBy("created_at", "desc")
-    .limit(1)
-    .executeTakeFirst();
+    .execute();
   const held = await tx.stops.heldBack(id);
   const isStopped = (i: OrderRecord["items"][number]) => held.includes(i.id);
   const labelAt = await labelledAt(trx, id);
   const stayed = (s: (typeof stops)[number]) =>
     stayedThere(
       { get: order.fulfillment, gotItAt: row.fulfilled_at, labelAt },
-      { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+      { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at, leftAllTheSame: s.left_all_the_same },
     );
-  const ofStop = (s: (typeof stops)[number]) =>
-    stoppedItems(order, { productId: s.product_id, roastedOn: s.roasted_on });
+  const fine = new Set<string>();
+  for (const s of stops) if (await isFineForThem(tx, order, stopOf(s))) fine.add(s.id);
+  const ofStop = (s: (typeof stops)[number]) => stoppedItems(order, stopOf(s));
   // Before the last roast is done. After that nothing of it changes anymore.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
@@ -627,11 +634,9 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const mayShip =
     allowed.includes("ship_instead") || allowed.includes("send_again") || (back && open?.kind === "returned");
   const postage = mayShip ? postageShown(order) : null;
-  const leavesOn = back ? null : leavesNext(order, today);
+  const nobodyKnows = { leavesOn: null, arrives: null };
   const shipInstead =
-    postage === null
-      ? null
-      : { cents: postage, leavesOn, arrives: leavesOn && (await arrivesAt(tx, order, leavesOn)) };
+    postage === null ? null : { cents: postage, ...(back ? nobodyKnows : await nextBoxDays(tx, order, now)) };
   // Nobody asks the giver how it was.
   const asked =
     order.gift === null &&
@@ -644,6 +649,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     state,
     today,
     allowed,
+    canSayClosed: canSayClosed(order, now),
     code: row.pickup_code ?? "",
     roastedAt: lastOf("roasted"),
     readyAt: order.status === "placed" || order.status === "scheduled" ? null : row.ready_at,
@@ -715,10 +721,10 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       choice: s.choice,
       bags: ofStop(s).reduce((n, i) => n + i.quantity, 0),
       chooseBy: s.choose_by,
-      fineAgain: s.reopened_at !== null,
+      fineAgain: fine.has(s.id),
       stayed: stayed(s),
     })),
-    talkId: talk?.id ?? null,
+    talks: (["us", "shop"] as const).filter((x) => talks.some((t) => isWith(t) === x)),
     friend: friend ? { since: friend.created_at, email: friend.email } : null,
     counterName:
       order.pickupName === null || canReadAtCounter(order.pickupName) || !canBeFetched(state)
@@ -791,7 +797,7 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
     arrives: plan
       ? plan.arrives
       : ships && !isComingBack(order)
-        ? await arrivesAt(tx, order, leavesNext(order, today))
+        ? (await nextBoxDays(tx, order, now)).arrives
         : null,
   };
 }
@@ -850,6 +856,13 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
   };
 }
 
+const stopOf = (s: {
+  readonly id: string;
+  readonly product_id: string;
+  readonly roasted_on: PlainDate;
+  readonly reopened_at: Date | null;
+}) => ({ id: s.id, productId: s.product_id, roastedOn: s.roasted_on, reopenedAt: s.reopened_at });
+
 async function stopOnPage(trx: Scoped, id: string, now: Date) {
   const s = await trx.selectFrom("batch_stop").selectAll().where("id", "=", id).executeTakeFirstOrThrow();
   const people = await trx
@@ -873,6 +886,9 @@ async function stopOnPage(trx: Scoped, id: string, now: Date) {
     fineAgain: s.reopened_at !== null,
   };
 }
+
+/** About an order: the shop reads along only where it has written. */
+const isWith = (t: { readonly roastery_id: string | null }): TalkWith => (t.roastery_id ? "shop" : "us");
 
 async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
   if (ids.length === 0) return [];
@@ -910,6 +926,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
       {
         id: t.id,
         about: t.about,
+        with: t.order_id ? isWith(t) : ("us" as const),
         orderNumber: t.number,
         coffee: t.coffee,
         shop: t.shop,

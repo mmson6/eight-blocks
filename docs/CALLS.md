@@ -105,7 +105,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/orders/:number/choice` | `answerChoice` | The customer, or a guest who paid | Something changed after paying, and the customer decides how it goes on. **Once.** |  |
 | `POST /v1/shop/orders/:number/address-was-right` | `addressWasRight` | The customer, or a guest who paid | A box came back, and the customer says the address was right. If the mail knows the address, it was their mistake. |  |
 | `POST /v1/shop/orders/:number/ship` | `payPostage` | The customer, or a guest who paid | A pickup is mailed after all, or a box goes out again. A small payment of its own. **Once.** |  |
-| `POST /v1/shop/orders/:number/pass` | `sendToFriend` | The customer, or a guest who paid | Somebody else picks it up. They get the code and the way there by email. |  |
 | `POST /v1/shop/orders/:number/again` | `buyItAgain` | The customer, or a guest who paid | Would you buy it again? The shop sees totals only, from five answers on. |  |
 | `POST /v1/shop/orders/find` | `findOrder` | Everybody | A guest looks for their orders by email. The answer is the same whether there is one or not. | 5 an hour |
 | `GET /v1/shop/orders/:number/problem` | `lookAtProblem` | The customer, or a guest who paid | What a page has to say before a report is sent. Nothing is written. |  |
@@ -118,9 +117,9 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/batch-stops/:id` | `getStop` | Everybody | A roast that was stopped. If nobody should drink it, everybody may read it. |  |
 | `GET /v1/shop/orders/:number/stops/:id` | `getMyStop` | The customer, or a guest who paid | The same for somebody who has a bag of it, with what they can choose. Opening it counts as read. |  |
 | `POST /v1/shop/orders/:number/stops/:id/choice` | `chooseAfterStop` | The customer, or a guest who paid | A new bag, or the money. **Once.** |  |
-| `GET /v1/shop/orders/:number/talk` | `getTalk` | The customer, or a guest who paid | The conversation about this order. |  |
+| `GET /v1/shop/orders/:number/talk` | `getTalk` | The customer, or a guest who paid | The conversation about this order: with us, or with the shop if it has written. |  |
 | `GET /v1/shop/me/talks` | `listTalks` | Signed in | My conversations with us, the newest first. |  |
-| `POST /v1/shop/orders/:number/talk` | `writeAboutOrder` | The customer, or a guest who paid | One more line in the conversation about this order. |  |
+| `POST /v1/shop/orders/:number/talk` | `writeAboutOrder` | The customer, or a guest who paid | One more line in the conversation about this order. The shop reads it only if it is with the shop. |  |
 | `POST /v1/shop/talk` | `writeToUs` | Everybody | A question to us. One of us answers within four working hours. | 20 a day |
 | `POST /v1/shop/orders/:number/talk/right` | `wasItAllRight` | The customer, or a guest who paid | Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved. |  |
 | `GET /v1/shop/orders/:number/here` | `lookAtHere` | The customer, or a guest who paid | What the shop knows of somebody at its counter. The page asks every few seconds while it is open. |  |
@@ -343,7 +342,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/days-off` | `addDaysOff` | Managers, owners | Closed on these days: no roast, no pickup. Refused while a roast in it has orders. |  |
 | `DELETE /v1/roaster/:shop/days-off/:id` | `deleteDaysOff` | Managers, owners | Open after all. |  |
 | `GET /v1/roaster/:shop/place` | `getPlace` | Managers, owners | Where and when people pick up, and whether boxes go out. |  |
-| `PATCH /v1/roaster/:shop/place` | `savePlace` | Managers, owners | Hours count at once. A new address waits for us in the first week. |  |
+| `PATCH /v1/roaster/:shop/place` | `savePlace` | Managers, owners | Hours count at once. A new address waits for us in the first week, and in a town that is new to us. |  |
 | `GET /v1/roaster/:shop/page` | `getPageOfShop` | Staff, managers, owners | What stands on the public page, for the team. |  |
 | `PATCH /v1/roaster/:shop/page` | `savePageOfShop` | Managers, owners | Words, phone, Instagram and pictures of the page. |  |
 | `GET /v1/roaster/:shop/links` | `getLinks` | Managers, owners | The short address, what came through it, and the customers they had before. |  |

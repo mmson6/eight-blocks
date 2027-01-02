@@ -190,6 +190,15 @@ test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({ pag
   await press(page, "Yes, take it over");
   await expect(page).toHaveURL(new RegExp(`${DOOR}/open/agreement$`));
   await given.mail(lee, "handed_over_roastery");
+  // Who sells from now on comes before the signature.
+  await expect(page.getByText("First say who sells from now on")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sign/ })).toBeHidden();
+  await open(page, "Your business");
+  await page.getByLabel("Legal business name").fill("Lee Park LLC");
+  await page.getByLabel("Illinois tax account").fill("4417-3300");
+  await press(page, "Save");
+  await page.goto(`${DOOR}/open/agreement`);
+  await expect(page.getByRole("button", { name: /^Sign/ })).toBeVisible();
   expect((await given.mail(ANA, "handed_over_roastery")).text).toContain("Lee Park");
   // The old owner is out, on every page that was still open.
   await page.context().clearCookies();

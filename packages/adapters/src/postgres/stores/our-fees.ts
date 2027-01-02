@@ -138,15 +138,15 @@ export function ourFeeStore(trx: Scoped): OurFees {
         (
           await trx
             .selectFrom("agreement_version")
-            .select(["version", "starts_on"])
+            .select(["id", "version", "starts_on"])
             .orderBy("starts_on")
             .execute()
-        ).map((a) => ({ version: a.version, startsOn: plainDate(a.starts_on) })),
+        ).map((a) => ({ id: a.id, version: a.version, startsOn: plainDate(a.starts_on) })),
       ),
 
     addAgreement: (o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("agreement_version")
           .values({
             version: o.version,
@@ -156,7 +156,9 @@ export function ourFeeStore(trx: Scoped): OurFees {
             told_at: o.toldAt,
             created_at: o.at,
           })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
 
     removeAgreement: (version) =>

@@ -9,6 +9,8 @@ export type RefundNow<Moment = Date> =
   | { readonly is: "on_its_way"; readonly by: string }
   /** That day is over. Nobody tells us when it really stood there. */
   | { readonly is: "there"; readonly by: string }
+  /** They went to their bank, and it gave them the money. We have sent nothing. */
+  | { readonly is: "by_their_bank" }
   /** The card is closed, and the money lies with us. */
   | { readonly is: "came_back" }
   /** And one of us has paid it like this: "Check 1042, mailed today". */
@@ -17,13 +19,14 @@ export type RefundNow<Moment = Date> =
 export function refundNow(
   r: {
     /** `arrived`: Stripe says that the bank has it. */
-    readonly status: "waiting" | "sent" | "arrived" | "failed";
+    readonly status: "waiting" | "sent" | "arrived" | "failed" | "by_their_bank";
     readonly statementBy: PlainDate;
     readonly otherWay: { readonly at: Date; readonly how: string } | null;
   },
   today: PlainDate,
 ): RefundNow {
   const by = r.statementBy;
+  if (r.status === "by_their_bank") return { is: "by_their_bank" };
   if (r.status === "failed")
     return r.otherWay ? { is: "paid_otherwise", ...r.otherWay } : { is: "came_back" };
   if (r.status === "waiting") return { is: "waiting", by };

@@ -62,6 +62,7 @@ export interface AccountStopTable {
 
 export interface AgreementVersionTable {
   version: string;
+  id: Generated<string>;
   starts_on: PlainDate;
   file_key: string;
   changes: Generated<string[]>;
@@ -210,6 +211,7 @@ export interface BankDisputeTable {
   id: Generated<string>;
   checkout_id: string;
   order_id: string | null;
+  postage_payment_id: string | null;
   stripe_dispute_id: string;
   amount_cents: number;
   reason: string;
@@ -273,9 +275,10 @@ export interface BatchStopOrderTable {
   order_id: string;
   bags: number;
   read_at: Date | null;
-  choice: "new_bag" | "refund" | "settled" | null;
+  choice: "new_bag" | "refund" | "settled" | "other_roast" | null;
   chosen_by: "customer" | "time" | null;
   chosen_at: Date | null;
+  left_all_the_same: Generated<boolean>;
 }
 
 export interface BatchStopStepTable {
@@ -1360,6 +1363,7 @@ export interface OrdersTable {
   new_bag_on: "roastery" | "platform" | null;
   tax_filed_by: Generated<"roastery" | "eightblocks">;
   tax_rate_bps: number | null;
+  postage_is_taxed: Generated<boolean>;
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
   city_rules: ColumnType<Json, unknown, unknown>;
@@ -1389,6 +1393,7 @@ export interface OurStaffTable {
   name: string;
   can: "everything" | "answer_customers";
   passkey_since: Date | null;
+  passkey_of: string | null;
   added_by: string;
   added_at: Generated<Date>;
   removed_at: Date | null;
@@ -1528,7 +1533,6 @@ export interface PointsLedgerTable {
   reason: "earn" | "redeem" | "expire" | "adjust" | "take_back" | "give_back" | "invite" | "invited";
   order_id: string | null;
   created_at: Generated<Date>;
-  expires_at: Date | null;
   note: string | null;
 }
 
@@ -1849,9 +1853,10 @@ export interface RefundTable {
     | "charged_twice"
     | "discount"
     | "became_pickup"
-    | "gift_unanswered";
+    | "gift_unanswered"
+    | "dispute";
   stripe_refund_id: string | null;
-  status: Generated<"waiting" | "sent" | "arrived" | "failed">;
+  status: Generated<"waiting" | "sent" | "arrived" | "failed" | "by_their_bank">;
   statement_by: PlainDate;
   created_by: string;
   created_at: Generated<Date>;
@@ -1860,6 +1865,7 @@ export interface RefundTable {
   ours_cents: Generated<number>;
   tax_cents: Generated<number>;
   shipping_cents: Generated<number>;
+  postage_on_shop_cents: Generated<number>;
   postage_payment_id: string | null;
   fee_back_cents: Generated<number>;
   card_fee_back_cents: Generated<number>;
@@ -2010,6 +2016,8 @@ export interface RoastExtraLineTable {
   added_by: string;
   created_at: Generated<Date>;
   place: Generated<"website" | "wholesale" | "shelf">;
+  roasted_on: PlainDate | null;
+  said_roasted_at: Date | null;
 }
 
 export interface RoastOrderTable {
@@ -2105,6 +2113,7 @@ export interface RoasteryTable {
   held_by: string | null;
   held_at: Date | null;
   left_at: Date | null;
+  owner_since: Date | null;
   rings_here: Generated<boolean>;
   roasts_late: Generated<boolean>;
   mail_comes_at: number | null;
@@ -2507,7 +2516,10 @@ export interface SubscriptionTable {
   anchor_on: PlainDate;
   unit_cents: number;
   shipping_cents: Generated<number>;
-  paused_because: "customer" | "card" | "coffee_gone" | "way_gone" | null;
+  next_unit_cents: number | null;
+  next_shipping_cents: number | null;
+  next_after: PlainDate | null;
+  paused_because: "customer" | "card" | "coffee_gone" | "way" | "grind" | "address" | null;
   stopped_because: "customer" | "us" | "shop_left" | "coffee_gone" | null;
 }
 
@@ -2650,6 +2662,7 @@ export interface TaxYearTable {
 
 export interface TermsChangeTable {
   starts_on: PlainDate;
+  id: Generated<string>;
   changes: string[];
   told_at: Date;
   added_by: string;
@@ -2794,6 +2807,7 @@ export interface WholesaleBillPartTable {
   roastery_id: string;
   coffee_cents: number;
   tax_cents: number;
+  our_tax_cents: number;
   fee_cents: number;
   card_fee_cents: number;
 }
@@ -2888,6 +2902,7 @@ export interface WholesaleOrderLineTable {
   price_cents: number;
   roasted_on: PlainDate | null;
   said_roasted_at: Date | null;
+  made_in: string | null;
   stop_id: string | null;
 }
 

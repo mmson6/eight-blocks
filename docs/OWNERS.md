@@ -38,7 +38,7 @@ A claim makes the `roastery` row at once. That is why the numbers work before an
 
 1. The present owner always hears about it first and has 3 days (`market.claim_owner_days`) **(proposed)**.
 2. “I work there”: the owner lets them in as staff or as an owner, or not. No answer means no.
-3. “I am the owner, and this is wrong”: they prove it. If the owner says no or nothing, only the license settles it, and a person looks.
+3. “I am the owner, and this is wrong”: they prove it. If the owner says no or nothing, only the license settles it, and a person looks. “Yes, as staff” settles it only without a license **(proposed)**.
 4. Until then nobody can change name, address or bank. Nothing is taken away from the present owner by a claim alone.
 5. Whoever asked hears the answer: an invite to the team (5.21), or one email that says no, without a reason.
 
@@ -116,7 +116,7 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 
 **Once a year: is this still right?** (5.80, 9.9, `details_check`, `detailsStep`). On the first Monday of January the owner looks at seven lines: legal name, address, phone, email, tax number, bank, license. One tap says that all of it is right, with their name on it. No answer in 10 days: we write once more. No answer in 10 more: new orders wait until it is there. The law asks this of marketplaces for sellers with 200 orders and $5,000 in a year ([15 U.S.C. 45f](https://www.law.cornell.edu/uscode/text/15/45f)). We ask every shop that takes orders, because the tax form of January needs the same lines.
 
-**A change in between.** After the first week a new name, address or phone shows at once, and the database writes a `page_change` by itself, so that one of us checks it within 10 days: a new phone with a call and six numbers, a new address with the new license. A new email needs a code before it counts. Legal name, tax number and bank are changed at Stripe, which checks them.
+**A change in between.** After the first week a new name, address or phone shows at once. Only an address in a town whose sales tax nobody has looked up waits for us, as the first day of a shop does. The database writes a `page_change` by itself for the others, so that one of us checks it within 10 days: a new phone with a call and six numbers, a new address with the new license. A new email needs a code before it counts. Legal name, tax number and bank are changed at Stripe, which checks them.
 
 **What we may not do to them.** A higher fee or a new agreement starts 30 days after our letter at the earliest **(proposed)**. Whoever gives notice before that day keeps the old one until the last order: FLOWS.md, part 7.
 
@@ -133,8 +133,8 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 - **Its fees** (`setPlan`, `firstDayForPlan`). A cheaper plan can begin any day, and after its last day comes back what counted before. A dearer one begins 30 days after our letter at the earliest. Before the shop opens only something that is not dearer than what the owner signed. Whoever gave notice, or got ours, keeps the plan of that day until the last order, unless the new one is cheaper.
 - **We stop new orders** (`held_because = 'us'`): at once, with words that the owner reads in an email and on Today. Paid orders go on. “Let orders go on” asks the rules once more (`holdsNow`).
 - **We end the work**: 30 days after our letter, the same as the other way round. At once only if somebody could be hurt, or a name or a license was not true. Only we take our notice back.
-- **The page of somebody who should not have it**: if it never sold anything, it is nobody’s again. The team is out, and the page shows public facts.
-- **They come back**: their page and coffees are still there, and they sign again.
+- **The page of somebody who should not have it**: if it never sold anything, it is nobody’s again. The team is out, and nobody sees the page until one of us has compared it.
+- **They come back**: their page and coffees are still there, and they sign again. Somebody who has bought the roastery meanwhile, and shows us the license, begins anew: nobody else is on the team, and the name, the tax account and the bank are theirs (`beginsAnew`) **(proposed)**.
 - **Looking at their numbers**: only while the owner allows it (18.6), until that evening. We read the owner’s own pages, change nothing, and each page is written down once a day.
 
 Each step stands in the log with the name of who did it. A helper (`answer_customers`) looks at papers and openings and can stop orders; fees, ends and pages need “everything”.

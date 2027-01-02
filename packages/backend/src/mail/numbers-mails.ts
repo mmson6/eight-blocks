@@ -326,7 +326,7 @@ const taxDate: WriteMail = async (context, about) => {
             from: page.from,
             until: page.until,
             cents: page.sheet.toPay,
-            gaps: page.gaps.length,
+            gaps: page.gaps.map((g) => ({ place: g.place, days: g.days.length })),
             site: page.form.site,
             discount: page.sheet.discount,
             url,
@@ -373,7 +373,7 @@ const batchLost: WriteMail = async (context, about) => {
         lossBps: lossOf(batch),
         usualBps: range.usualBps,
         logUrl: shopUrl(context, at.shop.slug, `/roasts/log?coffee=${coffee.id}`),
-        stopUrl: shopUrl(context, at.shop.slug, `/problems/stop?coffee=${coffee.id}&roasted=${batch.on}`),
+        stopUrl: `${context.config.webUrl}${paths.stopRoast(at.shop.slug, { coffee: coffee.id, roasted: batch.on })}`,
       }),
     };
   });

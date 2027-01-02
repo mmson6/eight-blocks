@@ -65,8 +65,9 @@ const choose = "Choose what happens now.";
 const about = (number: string): string => `About ${number}.`;
 
 /** Why a bag is on the shelf again, or still. */
-export type ReadyAgain = "longer" | "wrong_tap" | "forgot" | "somebody_else";
+export type ReadyAgain = "longer" | "hours" | "wrong_tap" | "forgot" | "somebody_else";
 export const STILL_THERE: Readonly<Record<Exclude<ReadyAgain, "longer">, string>> = {
+  hours: "The shop has new opening hours.",
   wrong_tap: "That was a wrong tap: your bag is still on the shelf.",
   forgot: "You left your bag there. It is back on the shelf.",
   somebody_else: "Somebody else had said your name. Your bag is back on the shelf.",

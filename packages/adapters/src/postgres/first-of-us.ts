@@ -30,23 +30,15 @@ export async function firstOfUs(
         .limit(1)
         .executeTakeFirst();
       if (there) return "somebody_is_there";
-      const row = { name, can: "everything" as const, added_by: "first-of-us", added_at: at };
-      await trx
-        .insertInto("our_staff")
-        .values({ email, ...row })
-        .onConflict((c) => c.column("email").doUpdateSet({ ...row, removed_at: null, passkey_since: null }))
-        .execute();
-      await trx
-        .insertInto("audit_log")
-        .values({
-          actor: "first-of-us",
-          action: "staff_added",
-          target_kind: "staff",
-          target_id: email,
-          after: JSON.stringify({ name, can: "everything" }),
-          created_at: at,
-        })
-        .execute();
+      const can = "everything" as const;
+      await ourStaffStore(trx).add({ email, name, can, by: "first-of-us", at });
+      await ourLogStore(trx).write({
+        by: "first-of-us",
+        what: "staff_added",
+        about: { kind: "staff", id: email },
+        after: { name, can },
+        at,
+      });
       return "added";
     }),
   );

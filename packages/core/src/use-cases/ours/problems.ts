@@ -66,7 +66,7 @@ async function carryInstead(tx: Tx, order: OrderRecord, reportId: string, now: D
     await tx.books.write(entry, { ...about, orderId });
   };
   for (const r of carried.refunds) {
-    await write(r.orderId, onUsInstead(await tx.books.entries({ ref: r.id, kinds: ["refund"] })));
+    await write(r.orderId, onUsInstead(await tx.books.entries({ ref: r.id, kinds: ["refund", "new_bag"] })));
   }
   for (const bag of carried.newBags) {
     await write(bag.orderId, newBagOnUs(bag.price, bag.got));

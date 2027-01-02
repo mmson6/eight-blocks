@@ -14,12 +14,12 @@ import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf, boxPrice, parcelOf } from "../menu";
 import { oneByOne } from "../one-by-one";
-import type { By, OrderRecord, Tx } from "../tx";
+import type { By, OrderChange, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
 import { mayLeaveTheShop } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
-import { endWithMoneyBack, givePostageBack } from "./money-back";
+import { endWithMoneyBack, givePostageBack, isWithTheBank } from "./money-back";
 import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
 
 // What a customer does with an order that is paid: cancel, change, have it shipped after all.
@@ -77,18 +77,17 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       const isBox = order.fulfillment === "shipping";
       const toPickup = isBox && wish.get === "pickup";
       const newAddress = (isBox && !toPickup && wish.address) || null;
-      // Its roast had moved, so it can be changed again, and the shop had printed a label for the old address.
-      if (toPickup || newAddress) await noBoxGoes(tx, order, byCustomer(who), now);
-      if (toPickup) await nobodyPaysPostage(tx, order, now);
+      if (toPickup) {
+        await noBoxGoes(tx, order, byCustomer(who), now);
+        await nobodyPaysPostage(tx, order, now);
+      }
       const name = wish.name?.trim();
       const newName = name && name !== order.pickupName ? name : null;
       if (newName && setAside.length > 0 && !toPickup)
         throw new Refused("too_late", { why: "set_aside", field: "name" });
-      if (newAddress) {
-        const { shipsTo } = order.shop.market;
-        const region = newAddress.region.toUpperCase();
-        if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
-      }
+      const door =
+        newAddress &&
+        (await toAnotherDoor(tx, order, newAddress, { nobodyLooked, by: byCustomer(who), now }));
       const what = [
         isGround && "grind",
         toPickup && "pickup",
@@ -105,11 +104,10 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         note: what.join(","),
         change: {
           ...(newName ? { pickupName: newName } : {}),
-          ...(newAddress ? { shipTo: plainAddress(newAddress), waitsForAddress: false } : {}),
+          ...door,
           ...(toPickup ? { fulfillment: "pickup" as const, shipTo: null, arrives: null } : {}),
         },
       });
-      if (newAddress && nobodyLooked) await lookLater(tx, { orderId: order.id }, now);
       // They know where the friend lives after all. The link in the letter ends.
       if (newAddress && order.gift)
         await tx.gifts.answered(order.id, { by: "giver", to: newAddress.recipient, at: now });
@@ -120,6 +118,29 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       });
     });
   };
+}
+
+/**
+ * Its box goes to another address. If its roast had moved, it can be changed again, and the shop may have printed a label for the old one: that is given
+ * back. Returns what stands on the order from now on.
+ */
+export async function toAnotherDoor(
+  tx: Tx,
+  order: OrderRecord,
+  address: Address,
+  o: {
+    /** The mail was silent while they typed it. */
+    readonly nobodyLooked: boolean;
+    readonly by: By;
+    readonly now: Date;
+  },
+): Promise<Pick<OrderChange, "shipTo" | "waitsForAddress">> {
+  const { shipsTo } = order.shop.market;
+  const region = address.region.toUpperCase();
+  if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
+  await noBoxGoes(tx, order, o.by, o.now);
+  if (o.nobodyLooked) await lookLater(tx, { orderId: order.id }, o.now);
+  return { shipTo: { ...plainAddress(address), region }, waitsForAddress: false };
 }
 
 /** True: at least one of them is another one now. */
@@ -165,7 +186,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
     before,
   );
-  if (parts.amount === 0) return;
+  if (parts.amount === 0 || (await isWithTheBank(tx, order))) return;
   const { id } = await tx.refunds.add({
     orderId: order.id,
     parts,
@@ -173,6 +194,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     undoesSale: false,
     commissionBack: cents(0),
     cardFeeBack: cents(0),
+    postageOnShop: cents(0),
     statementBy: addDays(localTime(now, order.shop.timeZone).day, 10),
     by: "customer",
     at: now,
@@ -181,7 +203,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     look: 1,
   });
   await tx.books.write(
-    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
+    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageSpent: cents(0) }),
     {
       roasteryId: order.shop.id,
       checkoutId: order.checkoutId,

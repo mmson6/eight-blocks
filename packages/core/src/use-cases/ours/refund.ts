@@ -8,10 +8,14 @@ import { may } from "../orders/may";
 import {
   endWithMoneyBack,
   giveMoneyBack,
+  isSaleUndone,
+  notWithTheBank,
+  openBags,
   openLines,
   priceOfBags,
   type RefundReason,
   type SomeBags,
+  spentOf,
   whatIsLeft,
 } from "../orders/money-back";
 import { goOnWithout } from "../orders/moving";
@@ -65,7 +69,7 @@ const bagsIn = (order: OrderRecord, bags: HandRefund["bags"]): SomeBags[] =>
     ? openLines(order.items)
     : bags.map((b) => {
         const item = order.items.find((i) => i.id === b.item);
-        if (!item || b.bags < 1 || b.bags > item.quantity)
+        if (!item || b.bags < 1 || b.bags > openBags(item))
           throw new Refused("invalid_request", { field: "bags" });
         return { item, bags: b.bags };
       });
@@ -73,9 +77,7 @@ const bagsIn = (order: OrderRecord, bags: HandRefund["bags"]): SomeBags[] =>
 async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefundLook> {
   // A new bag was free. The money is at the first order.
   if (order.newBag) throw new Refused("too_late", { why: "was_free" });
-  // The bank took the money already, or is about to decide. Twice would be too much.
-  if (await tx.ourDisputes.isWithBank(order.checkoutId))
-    throw new Refused("too_late", { why: "with_the_bank" });
+  await notWithTheBank(tx, order);
   const m = MEANING[o.why];
   const { before, here } = await whatIsLeft(tx, order);
   const bags = bagsIn(order, o.bags);
@@ -87,7 +89,8 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
     coffee,
     { postageToo, before },
   );
-  const fees = m.undoesSale
+  const isAll = coffee === here;
+  const fees = isSaleUndone(order, { undoesSale: m.undoesSale, isAll })
     ? feesBackFor(
         { coffee: order.coffee, commission: order.commission, cardFee: order.cardFee },
         coffee,
@@ -95,18 +98,21 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
       )
     : null;
   const none = cents(0);
+  // Postage that was paid later, for a box that went out after all, is in the amount and not in the parts.
+  const shipping = cents(amount - parts.coffee + parts.ours - parts.tax);
+  // What a label has cost already, the shop carries if it was at fault.
+  const byShop = fees ? await spentOf(tx, order.id, shipping) : none;
   return {
     amount,
     coffee,
     tax: parts.tax,
-    // Postage that was paid later, for a box that went out after all, is in the amount and not in the parts.
-    shipping: cents(amount - parts.coffee + parts.ours - parts.tax),
-    fromPayout: fees?.fromPayout ?? none,
+    shipping: cents(shipping - byShop),
+    fromPayout: cents((fees?.fromPayout ?? none) + byShop),
     commissionBack: fees?.commission ?? none,
     cardFee: fees?.cardFee ?? none,
     ours: fees ? none : parts.coffee,
     discountBack: parts.ours,
-    isAll: coffee === here,
+    isAll,
     bags,
   };
 }
@@ -140,6 +146,8 @@ export const makeRefundByHand =
       if (seen.amount !== o.amount) throw new Refused("total_changed", { amountCents: seen.amount });
       const m = MEANING[o.why];
       const by = { kind: "system" } as const;
+      // The word by which the shop's page knows that this is nobody's business but theirs.
+      const note = o.why === "taste" ? "not_my_taste" : o.why;
       // Taste gives back the bag and not the postage. Whoever has the coffee keeps it, and an order that is still under way is over.
       const isThere = order.status === "fulfilled" || order.status === "expired";
       if (seen.isAll && (m.postageToo || !isThere)) {
@@ -152,7 +160,7 @@ export const makeRefundByHand =
           undoesSale: m.undoesSale,
           postageToo: m.postageToo,
           now,
-          note: o.why,
+          note,
           signed: us.email,
         });
       } else {
@@ -167,7 +175,7 @@ export const makeRefundByHand =
           by: us.email,
           now,
         });
-        await tx.orders.note(order.id, "refunded", now, by, o.why);
+        await tx.orders.note(order.id, "refunded", now, by, note);
         // Its day can be another one without them.
         const gone = seen.bags.filter((b) => b.bags >= b.item.quantity).map((b) => b.item.id);
         if (m.undoesSale && gone.length > 0) await goOnWithout(tx, order, gone, by, now);

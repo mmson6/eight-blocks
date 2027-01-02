@@ -325,26 +325,30 @@ const handedOver: WriteMail = async (context, about) => {
   const before = people.find((p) => p.id === about.before);
   if (!shop || !now) return [];
   const key = `handed_over:${shop.id}:${about.userId}`;
-  const newOwner = now.name || now.email;
+  const said = { shop: shop.name, newOwner: now.name || now.email, byLicense: about.by === "license" };
   return [
-    {
-      to: now.email,
-      key,
-      timeZone: shop.timezone,
-      mail: mails.handedOver({
-        shop: shop.name,
-        newOwner,
-        mine: true,
-        url: shopUrl(context, shop.slug, "/open/agreement"),
-      }),
-    },
+    // Whoever has shown the license reads that the page is theirs in the letter about it.
+    ...(said.byLicense
+      ? []
+      : [
+          {
+            to: now.email,
+            key,
+            timeZone: shop.timezone,
+            mail: mails.handedOver({
+              ...said,
+              mine: true,
+              url: shopUrl(context, shop.slug, "/open/agreement"),
+            }),
+          },
+        ]),
     ...(before && before.id !== now.id
       ? [
           {
             to: before.email,
             key,
             timeZone: shop.timezone,
-            mail: mails.handedOver({ shop: shop.name, newOwner, mine: false, url: null }),
+            mail: mails.handedOver({ ...said, mine: false, url: null }),
           },
         ]
       : []),
@@ -414,13 +418,13 @@ const shopIsOpen: WriteMail = async (context, about) => {
            (select a.ends_at from roastery_fee_assignment a where a.roastery_id = ${s.id}::uuid
               order by a.starts_at desc limit 1) as until`.execute(trx);
   const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);
-  const { rates, laterFirst } = await feesToSign(tx, s);
+  const { rates, laterFirst } = await feesToSign(tx, s, now);
   const until = rows[0]?.until ?? null;
   return toTeam(
     context,
     s,
     LEADS,
-    `shop_is_open:${s.id}`,
+    `shop_is_open:${s.id}:${today}`,
     mails.shopIsOpen({
       firstRoast: first ? w.dayAndTime(first.orderBy, s.timeZone, today) : null,
       told: rows[0]?.told ?? 0,

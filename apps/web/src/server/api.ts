@@ -6,7 +6,7 @@ import { DOWN } from "../down";
 import { paths } from "../paths";
 import { VISITOR, visitorAddress } from "../visitor-address";
 
-const API = process.env.API_URL ?? "http://127.0.0.1:4000";
+export const API = process.env.API_URL ?? "http://127.0.0.1:4000";
 
 /**
  * The API does not answer at all, or says that it cannot now. Next sends only this word to the page that catches it
@@ -37,18 +37,21 @@ async function askNow<const E extends EndpointSpec>(spec: E, input: InputOf<E>):
   return call(spec, input, {
     baseUrl: API,
     init: { cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) },
-    headers: {
-      // The key says that this is the website, so the API believes it whose call this is.
-      ...(process.env.WEB_KEY ? { "x-web-key": process.env.WEB_KEY } : {}),
-      ...(cookie ? { cookie } : {}),
-      "x-request-id": from.get("x-request-id") ?? "",
-      "user-agent": from.get("user-agent") ?? "",
-      [VISITOR]: visitorAddress(from),
-      "x-forwarded-proto": from.get("x-forwarded-proto") ?? "http",
-      "x-forwarded-host": from.get("x-forwarded-host") ?? from.get("host") ?? "",
-    },
+    headers: forVisitor(from, cookie),
   });
 }
+
+/** What the website says about a visitor with everything that it asks. Without it all of them are one visitor to the API, and share one limit. */
+export const forVisitor = (from: Headers, cookie: string): Record<string, string> => ({
+  // The key says that this is the website, so the API believes it whose call this is.
+  ...(process.env.WEB_KEY ? { "x-web-key": process.env.WEB_KEY } : {}),
+  ...(cookie ? { cookie } : {}),
+  "x-request-id": from.get("x-request-id") ?? "",
+  "user-agent": from.get("user-agent") ?? "",
+  [VISITOR]: visitorAddress(from),
+  "x-forwarded-proto": from.get("x-forwarded-proto") ?? "http",
+  "x-forwarded-host": from.get("x-forwarded-host") ?? from.get("host") ?? "",
+});
 
 /** For what a page can do without while a partner of ours is silent, like the cards at Stripe. Then it is null. */
 export async function askOrNot<const E extends EndpointSpec>(

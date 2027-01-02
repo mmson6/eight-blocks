@@ -129,7 +129,7 @@ export function stopPages(deps: OursPageDeps) {
             select count(*)::int as people, coalesce(sum(b.bags), 0) as bags,
               (count(*) filter (where b.choice = 'new_bag'))::int as "newBag",
               (count(*) filter (where b.choice = 'refund'))::int as refund,
-              (count(*) filter (where b.choice = 'settled'))::int as settled,
+              (count(*) filter (where b.choice in ('settled', 'other_roast')))::int as settled,
               coalesce(sum((select sum(f.amount_cents) from refund f where f.order_id = b.order_id
                             and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at})), 0) as back
             from batch_stop_order b where b.batch_stop_id = ${id}`,

@@ -16,6 +16,7 @@ import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
 import { mayBegin } from "./first-day";
 import type { OurAct, Us } from "./log";
+import type { Announced } from "./terms";
 
 // What shops pay, and what they sign (Web 10.13). The rates of a plan that a shop has never change: another rate is a new
 // version with a first day. A cheaper one counts at once. A dearer one begins 30 days after our letter, and so does a new
@@ -40,9 +41,8 @@ export interface ShopWithFees {
   /** Not open yet: the plan that it has signed. */
   readonly signed: string | null;
 }
-export interface AgreementVersion {
+export interface AgreementVersion extends Announced {
   readonly version: string;
-  readonly startsOn: PlainDate;
 }
 
 export interface OurFees {
@@ -74,7 +74,7 @@ export interface OurFees {
     readonly changes: readonly string[];
     readonly toldAt: Date | null;
     readonly at: Date;
-  }): Promise<void>;
+  }): Promise<string>;
   /** false: somebody has signed it. */
   removeAgreement(version: string): Promise<boolean>;
   /** Shops that have signed any version, for the letter. */
@@ -372,7 +372,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
           mayBegin(o.startsOn, { field: "startsOn", firstDay, today: today() });
           if (changes.length === 0) throw new Refused("invalid_request", { field: "changes" });
         }
-        await tx.ourFees.addAgreement({
+        const announced = await tx.ourFees.addAgreement({
           version: o.startsOn,
           startsOn: o.startsOn,
           fileKey: o.fileKey,
@@ -385,7 +385,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
           await tx.outbox.add({
             kind: "email",
             email: "agreement_changes",
-            about: { roasteryId, version: o.startsOn },
+            about: { roasteryId, announced },
           });
         }
         await write(tx, us, "agreement", o.startsOn, "agreement_added", {
@@ -403,7 +403,11 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         if (!it || it.startsOn <= today()) throw new Refused("changed_meanwhile");
         if (!(await tx.ourFees.removeAgreement(version))) throw new Refused("too_late", { why: "signed" });
         for (const roasteryId of await tx.ourFees.signedShops()) {
-          await tx.outbox.add({ kind: "email", email: "agreement_stays", about: { roasteryId, version } });
+          await tx.outbox.add({
+            kind: "email",
+            email: "agreement_stays",
+            about: { roasteryId, startsOn: it.startsOn, announced: it.id },
+          });
         }
         await write(tx, us, "agreement", version, "agreement_added", {
           after: { takenBack: true },

@@ -74,21 +74,31 @@ export function makePeople(db: Database) {
       }),
 
     /** One of our own people, and what they may do (Web 10.17). */
-    ourStaff: (
-      email: string,
-    ): Promise<{
+    ourStaff: (me: {
+      readonly userId: string;
+      readonly email: string;
+    }): Promise<{
       readonly name: string;
       readonly can: "everything" | "answer_customers";
       readonly hasPasskey: boolean;
+      /** The key was made with this account, and not with another one that has moved to their address. */
+      readonly isTheirs: boolean;
     } | null> =>
       withLook(db, { kind: "system" }, async (trx) => {
         const row = await trx
           .selectFrom("our_staff")
-          .select(["name", "can", "passkey_since"])
-          .where("email", "=", email)
+          .select(["name", "can", "passkey_since", "passkey_of"])
+          .where("email", "=", me.email)
           .where("removed_at", "is", null)
           .executeTakeFirst();
-        return row ? { name: row.name, can: row.can, hasPasskey: row.passkey_since !== null } : null;
+        return row
+          ? {
+              name: row.name,
+              can: row.can,
+              hasPasskey: row.passkey_since !== null,
+              isTheirs: row.passkey_of === me.userId,
+            }
+          : null;
       }),
 
     /** A shop that we type in after a visit, until its owner presses the button in our email (Web 10.23). */

@@ -36,12 +36,12 @@ export const makeDecideReport =
       const status = o.does === "no" ? "declined" : "approved";
       // Taste, and anything about a card, is ours. A shop does not even hear of it.
       const pays = HANDLING[report.kind].roasterySees === "all" ? o.pays : "platform";
-      await tx.problems.decide(reportId, { status, by, costOn: pays, answer, at: now });
+      await tx.problems.decide(reportId, { status, by, costOn: gives ? pays : null, answer, at: now });
       await tx.ourLog.write({
         by,
         what: "report_decided",
         about: { kind: "order", id: order.number },
-        after: { does: o.does, kind: report.kind, ...(o.does === "no" ? {} : { pays }) },
+        after: { does: o.does, kind: report.kind, ...(gives ? { pays } : {}) },
         at: now,
       });
       const system: By = { kind: "system" };

@@ -254,6 +254,34 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     });
   });
 
+  it("reads both sides: a new bag that we had bought was wrong, too, and then it was not", async () => {
+    const { number } = await stage.given.order({
+      email: "rae@example.com",
+      name: "Rae Lind",
+      ship: ["cedar-and-sons"],
+      lines: [{ coffee: PINK }],
+    });
+    await stage.given.until({ number, status: "delivered" });
+    // No box was at the door, so the mail is at fault, and we buy another bag from the shop.
+    await stage.given.report({ number, kind: "not_here", wants: "new_bag", answers: { looked: "yes" } });
+    const bag = `${number}-B`;
+    await stage.given.until({ number: bag, status: "delivered" });
+    const before = await owed("cedar-and-sons");
+    const { reportId } = await stage.given.report({ number: bag, kind: "missing_bag", wants: "refund" });
+    await stage.given.weDecide({ number: bag, does: "refund", pays: "roastery" });
+    expect(before - (await owed("cedar-and-sons"))).toBeGreaterThanOrEqual(2100);
+    const theo = await stage.team("theo");
+    const at = { shop: "cedar-and-sons", id: reportId };
+    await theo.call(disagreeWithProblem, {
+      params: at,
+      body: { note: "It was in the box. Here is our list." },
+    });
+    const jamie = await stage.us("jamie");
+    const body = { shopWasRight: true, text: "The list shows it." };
+    await jamie.call(settleDisagreement, { params: { id: reportId }, body });
+    expect(await owed("cedar-and-sons")).toBe(before);
+  });
+
   it("reads both sides: money that went back, and a shop that was wrong", async () => {
     const [right, wrong] = [await pickedUp("rae@example.com", PINK), await pickedUp("lee@example.com", PINK)];
     const before = await owed("cedar-and-sons");
@@ -298,7 +326,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
 
     // The bank has this money. By hand it would go back twice.
     const twice = await jamie.ask(lookAtHandRefund, { params: { number }, body: { why: "other" } });
-    expect(twice).toMatchObject({ code: "too_late", details: { why: "with_the_bank" } });
+    expect(twice.code).toBe("with_the_bank");
+    // And no rule gives it to them, whatever they tell us about the bag.
+    await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
+    expect((await jamie.call(listOurProblems, { query: {} })).problems).toMatchObject([{ number }]);
 
     const text = "Rae Lind picked the coffee up herself on April 21. We told her by email.";
     await jamie.call(answerDispute, { params, body: { text } });

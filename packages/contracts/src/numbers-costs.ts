@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Cents, Day, Done } from "./common";
 import { endpoint } from "./endpoint";
 import { byId, Every, Id, Money, Month, Short, shop } from "./fields";
-import { CostKind } from "./numbers";
+import { CostKind, OwnPlace } from "./numbers";
 
 // The owner's numbers: costs, tax and the year (Web 17 and 18).
 
@@ -194,8 +194,12 @@ export const RegularRow = z.object({
   nextOn: Day,
   startsOn: Day.nullable(),
   endedOn: Day.nullable(),
+  /** Weeks were counted with it. So another amount counts from `nextOn` on, and they keep the old one. */
+  keepsPast: z.boolean(),
 });
 export type RegularRow = z.infer<typeof RegularRow>;
+/** What came in for these days after the form was sent, or went out again. */
+const SinceFiled = z.object({ sold: Cents, tax: Cents });
 export const SalesTaxPage = z.discriminatedUnion("ready", [
   z.object({
     ready: z.literal(false),
@@ -214,8 +218,11 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
         on: Day,
         paid: Cents.nullable(),
         confirmation: z.string().nullable(),
+        since: SinceFiled.nullable(),
       })
       .nullable(),
+    /** The return before this one, when something came in for it after it was filed. */
+    before: z.object({ from: Day, until: Day, since: SinceFiled }).nullable(),
     form: z.object({
       name: z.string(),
       site: z.string(),
@@ -243,6 +250,8 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
       /** (25) */
       toPay: Cents,
     }),
+    /** What is to pay if it is filed until `dueOn`, and after it. */
+    toPay: z.object({ onTime: Cents, late: Cents }),
     resale: Cents,
     drinkers: Cents,
     groceryRates: z.array(z.number()),
@@ -251,7 +260,8 @@ export const SalesTaxPage = z.discriminatedUnion("ready", [
     generalRateBps: z.number(),
     discountBps: z.number(),
     onTime: z.boolean(),
-    gaps: z.array(Day),
+    /** Days for which nobody told us what one of their own places sold. */
+    gaps: z.array(z.object({ place: OwnPlace, days: z.array(Day) })),
     buyers: z.array(
       z.object({
         id: z.string(),

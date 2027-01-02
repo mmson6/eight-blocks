@@ -27,10 +27,10 @@ export function EmailBack({
     return (
       <>
         <Stack gap={10}>
-          <ToolTitle>It is {from} again.</ToolTitle>
+          <ToolTitle>Your old email is back.</ToolTitle>
           <P size={17}>
-            We signed everybody out of your account. Sign in with a code to this address. Did somebody get
-            into your mailbox, too? Then change its password first.
+            We signed everybody out of your account. Sign in with a code to it. Did somebody get into your
+            mailbox, too? Then change its password first.
           </P>
         </Stack>
         <ButtonLink full to={paths.signIn(paths.account)}>

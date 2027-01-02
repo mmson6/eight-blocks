@@ -1,6 +1,6 @@
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
-import { canComeOn, type NotNow } from "./rhythm";
+import { canComeOn, isNotSo, type NotNow, type NotSo } from "./rhythm";
 
 // What is true about a regular order, and about each of its next days (docs/FLOWS.md, situation 37). It is decided here and nowhere else. The
 // server sends the answer along (`state`) to every page, list and letter.
@@ -16,7 +16,7 @@ export type TurnNow<Moment = Date> =
   /** The coffee does not come back by itself. */
   | { readonly is: "with_another_coffee" }
   /** The shop does not ship anymore, or nobody can pick up there. */
-  | { readonly is: "in_another_way" }
+  | { readonly is: "in_another_way"; readonly what: NotSo }
   /** It is sold out right now. */
   | { readonly is: "if_they_have_it"; readonly until: Moment | null }
   | { readonly is: "planned"; readonly until: Moment | null }
@@ -42,7 +42,7 @@ export function turnNow(t: TurnFacts, o: Stands, timeZone: string): TurnNow {
   // Another card does not help as long as nothing can come.
   if (!canComeOn({ day: t.on, closes: t.closes }, o, timeZone, t.bank?.said === "set_aside")) {
     if (o.why === "gone") return { is: "with_another_coffee" };
-    if (o.why === "way_gone") return { is: "in_another_way" };
+    if (isNotSo(o.why)) return { is: "in_another_way", what: o.why };
     return { is: o.backOn ? "away" : "if_they_are_back" };
   }
   if (t.bank && t.closes) return { is: t.bank.said, until: t.closes, totalCents: t.bank.total };
@@ -77,9 +77,9 @@ export type RegularNow =
   | { readonly is: "paused"; readonly until: string | null }
   | { readonly is: "waits_for_card" }
   /** What it has waited for is there again, and nothing is charged before they turn it on. */
-  | { readonly is: "can_go_on"; readonly again: "coffee" | "way" }
+  | { readonly is: "can_go_on"; readonly again: "coffee" | NotSo }
   | ({ readonly is: "coffee_is_over" } & Over)
-  | ({ readonly is: "way_is_over" } & Over)
+  | ({ readonly is: "way_is_over"; readonly what: NotSo } & Over)
   | { readonly is: "sold_out"; readonly yours: string | null }
   /** null: nobody knows until when, or it is over today. */
   | { readonly is: "shop_is_away"; readonly until: string | null }
@@ -89,7 +89,7 @@ export type RegularNow =
 export interface RegularFacts extends Stands {
   readonly status: "active" | "paused" | "stopped";
   readonly paused: {
-    readonly because: "customer" | "card" | "coffee_gone" | "way_gone";
+    readonly because: "customer" | "card" | "coffee_gone" | NotSo;
     readonly until: PlainDate | null;
   } | null;
   /** The shop leaves: it sells here until this day. */
@@ -106,8 +106,8 @@ export function regularNow(o: RegularFacts): RegularNow {
   const waits = paused !== null;
   const yours = o.turns.find((t) => t.state.is === "set_aside")?.on ?? null;
   if (o.why === "gone") return { is: "coffee_is_over", waits, yours };
-  if (o.why === "way_gone") return { is: "way_is_over", waits, yours };
-  if (paused) return { is: "can_go_on", again: paused.because === "coffee_gone" ? "coffee" : "way" };
+  if (isNotSo(o.why)) return { is: "way_is_over", what: o.why, waits, yours };
+  if (paused) return { is: "can_go_on", again: isNotSo(paused.because) ? paused.because : "coffee" };
   if (o.why === "sold_out") return { is: "sold_out", yours };
   if (o.why === "shop_away")
     return { is: "shop_is_away", until: o.backOn && o.backOn > today ? o.backOn : null };

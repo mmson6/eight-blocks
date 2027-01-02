@@ -336,7 +336,7 @@ export function falseAlarm(
   o: OrderInMail,
   d: StoppedBag & {
     /** What they chose. `null`: nothing yet, and then the money goes back by itself. */
-    readonly choice: "new_bag" | "refund" | "settled" | null;
+    readonly choice: "new_bag" | "refund" | "settled" | "other_roast" | null;
     readonly refundCents: number;
     readonly moneyOn: string;
     readonly url: string;
@@ -347,6 +347,7 @@ export function falseAlarm(
     // It went out when they chose it, or this morning.
     refund: "What we promised stays: the money for it is yours.",
     settled: `You had your money or ${w.newBags(d.bags)} for it before, and that stays so.`,
+    other_roast: `${w.hasChosen("other_roast", { bags: d.bags, money: "" }).join(". ")}.`,
     none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose ${w.newBags(d.bags)}](${d.url}) instead.`,
   };
   const [asked, bag] = d.isInShop
@@ -447,7 +448,7 @@ export function lineFromShop(o: OrderInMail, d: { readonly body: string; readonl
     subject: `${w.shortShop(o.shop)} about your order ${o.number}`,
     from: `${o.shop} via Eight Blocks`,
     blocks: [
-      { title: `A line from ${w.shortShop(o.shop)}.` },
+      { title: `${w.lineFrom(o.shop)}.` },
       { panel: o.shop, text: `“${d.body}”` },
       { button: "Write back", to: d.url, quiet: true },
     ],

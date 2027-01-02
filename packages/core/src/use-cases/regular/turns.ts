@@ -4,10 +4,13 @@ import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import {
+  agreedFor,
   CARD_FAILS,
   canComeOn,
+  type EachTime,
   goesOnAt,
   isAfterLastDay,
+  isNotSo,
   LATEST_CHARGE_MINUTES,
   priceOfTurn,
 } from "../../regular/rhythm";
@@ -19,9 +22,9 @@ import { price, type SettlePayment } from "../buy";
 import { addressOf, boxPrice, type MenuCoffee, parcelOf } from "../menu";
 import { allOf, oneByOne } from "../one-by-one";
 import type { CheckoutWish, Tx } from "../tx";
-import type { RegularOrder, Turn } from "./book";
+import type { PausedBecause, RegularOrder, Turn } from "./book";
 import { coffeeOf, letGo, planNext, skipTurn } from "./plan";
-import { sizeOf, weightOf, whyNot } from "./terms";
+import { sizeOf, weightOf, whyNotNow } from "./terms";
 
 // What the clock does with regular orders (docs/JOBS_AND_MESSAGES.md). The day before orders close, at eight, we say what will be
 // charged and ask the bank to keep it ready. When orders close it is charged, and becomes an order like every other one.
@@ -45,9 +48,9 @@ export interface Ask {
   readonly customer: string;
   readonly card: string;
   readonly shop: string;
-  /** From the next one on. */
-  readonly later: RegularOrder["agreed"] | null;
-  readonly now: RegularOrder["agreed"];
+  /** What this turn costs, and what the ones after it cost if that is more. */
+  readonly agreed: RegularOrder["agreed"];
+  readonly next: RegularOrder["next"];
 }
 
 export type Told = "set_aside" | "card_failed" | "nothing";
@@ -101,18 +104,14 @@ export function makeRegularTurns(deps: RegularDeps) {
       await tx.checkouts.setPayment(ask.checkoutId, { paymentId: state.paymentId });
       const status = state.status === "set_aside" ? "set_aside" : "card_failed";
       await tx.regulars.saveTurn(turn.id, { status, toldAt: now });
-      // From now on they know the price, also a higher one.
-      await tx.regulars.change(id, { agreed: ask.later ?? ask.now });
+      // A higher price stands only in the letter that the money is set aside. If the card does not work, they know what they knew before.
+      const known = r.next && turn.plannedOn <= r.next.after ? r.next : null;
+      const next = status === "set_aside" ? ask.next : known;
+      await tx.regulars.change(id, { agreed: ask.agreed, next });
       const about = { regularId: id, turnId: turn.id, round: String(turn.round) };
       await tx.outbox.add(
         status === "set_aside"
-          ? {
-              kind: "email",
-              email: "regular_soon",
-              about: ask.later
-                ? { ...about, unit: String(ask.later.unit), shipping: String(ask.later.shipping) }
-                : about,
-            }
+          ? { kind: "email", email: "regular_soon", about }
           : {
               kind: "email",
               email: "regular_no_card",
@@ -150,8 +149,8 @@ export function makeRegularTurns(deps: RegularDeps) {
       await endRegular(tx, r, over, now);
       return null;
     }
-    const no = whyNot(coffee, sizeOf(coffee, r), r.get);
-    if (no === "gone" || no === "way_gone") {
+    const no = await whyNotNow(tx, coffee, r);
+    if (no === "gone" || isNotSo(no)) {
       await waitFor(tx, r, turn, no === "gone" ? "coffee_gone" : no, now);
       return null;
     }
@@ -184,7 +183,7 @@ export function makeRegularTurns(deps: RegularDeps) {
     }
 
     const cost = costNow(coffee, r, postage);
-    const { pays, later } = priceOfTurn(r.agreed, cost);
+    const { pays, later } = priceOfTurn(agreedFor(r, turn.plannedOn), cost);
     const base = {
       regularId: id,
       turnId: turn.id,
@@ -192,8 +191,8 @@ export function makeRegularTurns(deps: RegularDeps) {
       customer,
       card: r.card.id,
       shop: shop.name,
-      later,
-      now: cost,
+      agreed: pays,
+      next: later && { ...later, after: turn.plannedOn },
     };
     if (turn.checkoutId) {
       // The bank was silent a minute ago. The same question again.
@@ -216,7 +215,7 @@ export function makeRegularTurns(deps: RegularDeps) {
       now,
       wish,
       { person: r.person, cameFrom: {}, addressHash, postage: wish.postage },
-      { menu: [asAgreed(coffee, r, pays.unit, roast.id)] },
+      { menu: [asAgreed(coffee, r, pays, roast.id)] },
     );
     if (bag.orders.length !== 1) throw new Error(`Regular order ${id} cannot be priced`);
     const { currency } = shop.market;
@@ -245,7 +244,7 @@ export function makeRegularTurns(deps: RegularDeps) {
       if (await tx.shopping.isOff("take_payments")) return null;
       // They take a break since we have told it. A new order is the last thing they want now, and the page says that they are away.
       const coffee = await coffeeOf(tx, r);
-      const stands = { why: whyNot(coffee, sizeOf(coffee, r), r.get), backOn: coffee.shop.pausedUntil };
+      const stands = { why: await whyNotNow(tx, coffee, r), backOn: coffee.shop.pausedUntil };
       const at = { day: turn.roastOn ?? turn.plannedOn, closes: turn.chargeAt };
       if (!canComeOn(at, stands, coffee.shop.timeZone, true)) {
         await skipTurn(tx, r, turn, "shop_away", now);
@@ -345,12 +344,16 @@ export function costNow(
   return { unit, shipping: exact !== null && exact < page ? exact : page };
 }
 
-/** The coffee with the price they said yes to, and only the roast of this turn, in which their place is kept. The shop is there, or back in time. */
-function asAgreed(coffee: MenuCoffee, r: RegularOrder, unit: Cents, roastId: string): MenuCoffee {
+/**
+ * The coffee with the price and the postage they said yes to, and only the roast of this turn, in which their place is kept. The shop is there, or back
+ * in time.
+ */
+function asAgreed(coffee: MenuCoffee, r: RegularOrder, pays: EachTime, roastId: string): MenuCoffee {
   return {
     ...coffee,
-    shop: { ...coffee.shop, takesOrders: true },
-    sizes: coffee.sizes.map((s) => (s.variantId === r.variantId ? { ...s, price: unit } : s)),
+    // Whether the box is free was said, too. The shop can have another rule by now.
+    shop: { ...coffee.shop, takesOrders: true, freeShippingFrom: pays.shipping === 0 ? cents(0) : null },
+    sizes: coffee.sizes.map((s) => (s.variantId === r.variantId ? { ...s, price: pays.unit } : s)),
     roasts: coffee.roasts.filter((x) => x.id === roastId).map((x) => ({ ...x, room: null })),
   };
 }
@@ -370,7 +373,7 @@ async function waitFor(
   tx: Tx,
   r: RegularOrder,
   turn: Turn | null,
-  because: "card" | "coffee_gone" | "way_gone",
+  because: Exclude<PausedBecause, "customer">,
   now: Date,
 ): Promise<void> {
   if (turn) {

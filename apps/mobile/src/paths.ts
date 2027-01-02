@@ -69,7 +69,7 @@ export const paths = {
   ship: (number: string) => at(`/ship/${seg(number)}`),
   change: (number: string) => at(`/change/${seg(number)}`),
   receipt: (number: string) => at(`/receipt/${seg(number)}`),
-  talk: (number: string) => at(`/talk/${seg(number)}`),
+  talk: (number: string, who?: "us" | "shop") => at(`/talk/${seg(number)}`, { with: who }),
   again: (number: string, item?: string) => at(`/again/${seg(number)}`, { item }),
   /** They said "Not for me" already, and only what was off is left to say. */
   againNot: (number: string, item: string) => at(`/again/${seg(number)}`, { item, not: 1 }),

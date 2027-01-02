@@ -19,6 +19,7 @@ import {
   letUsLook,
   listOurShops,
   releaseShop,
+  saveOurListing,
   setBalance,
   setShopPlan,
   signAgreement,
@@ -211,13 +212,24 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
       until: "2027-05-28",
       next: { on: "2027-05-29", name: "Standard" },
     });
+    // A day later we think again, and she hears that as well. Then it comes after all, with a letter of its own.
+    for (const plan of ["partner", "standard", "standard"]) {
+      const body = { plan, from: "2027-05-29", until: null };
+      await again.call(setShopPlan, { params, body });
+    }
+    await stage.settle();
+    expect((await stage.mailsTo(ANA)).slice(-3)).toEqual(["fee_changes", "fees_stay", "fee_changes"]);
     // The clock job does not write the same thing a second time.
     await stage.given.clock({ to: at10("2027-04-30") });
+    // It may end sooner than we said, also in the last 30 days, and the letter about it says so.
+    const body = { plan: "standard", from: "2027-05-29", until: "2027-06-30" };
+    await (await stage.us()).call(setShopPlan, { params, body });
     await stage.given.clock({ to: at10("2027-05-28") });
     expect(await planOfOrder("omar@example.com")).toBe("partner");
     await stage.given.clock({ to: at10("2027-05-29") });
     expect(await planOfOrder("kai@example.com")).toBe("standard");
-    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(3);
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(5);
+    expect((await mail(ANA, "fee_changes"))?.text).toContain("until Jun 30");
   });
 
   it("whoever gives notice keeps today's fee until the last order", async () => {
@@ -355,9 +367,22 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await stage.settle();
     expect((await eve.ask(getWork, door)).status).toBe(404);
     expect((await mail("eve@example.com", "page_taken_back"))?.text).toContain("belongs to somebody else");
-    expect((await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found).toMatchObject([
-      { slug: HALSTED, hasOwner: false },
-    ]);
+    // What stands on the page is what she had typed. So nobody finds it, and she cannot take it again, before we have compared it.
+    const found = async () =>
+      (await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found.map((l) => l.hasOwner);
+    expect(await found()).toEqual([]);
+    const place = { street: "2200 N Halsted St", town: "Chicago", postalCode: "60614", area: "", hours: "" };
+    const reach = {
+      phone: "(773) 555-0118",
+      website: "halsted-street.example",
+      instagram: "",
+      contactEmail: "",
+    };
+    const sells = { prices: null, freeShippingFromCents: null, sellsOnline: null, pickup: null };
+    const notes = { roastNote: "", sourceNote: "", ourNote: "" };
+    const facts = { name: "Halsted Street Coffee", ...place, ...reach, ...sells, ...notes };
+    await mike.call(saveOurListing, { params, body: { facts, isChecked: true } });
+    expect(await found()).toEqual([false]);
     const ben = await as(BEN, "Ben Cole");
     const { id } = await ben.call(startClaim, {
       body: { listing: HALSTED, name: "Ben Cole", says: "owner" },

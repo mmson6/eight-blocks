@@ -4,7 +4,9 @@ import {
   cancelLabel,
   chooseAfterStop,
   fromShelf,
+  getMyStop,
   getOrder,
+  getOurProblem,
   getPulse,
   getRoast,
   getShelf,
@@ -17,9 +19,14 @@ import {
   listShopOrders,
   markReady,
   markRoasted,
+  moveRoast,
+  type ProblemKind,
   printLabels,
+  reopenOurStop,
   reportProblem,
   sayHere,
+  tellAboutStop,
+  undoHandOver,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -79,12 +86,12 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
   const chooses = (number: string, id: string, option: "refund" | "new_bag") =>
     owen.browser.call(chooseAfterStop, { params: { number, id }, body: { option } });
 
-  it("stopped before somebody said that it was roasted: whoever has it hears it in that moment, and chooses", async () => {
+  it("stopped before somebody said that it was roasted: whoever waits for it hears it at once, and chooses", async () => {
     const number = await order();
     await stage.given.clock({ to: `${TUE}T13:20:00Z` });
     const stopId = await smoke();
     const people = async () => (await ana.call(getShopStop, { params: { shop, id: stopId } })).people;
-    expect(await people()).toBe(0);
+    expect(await people()).toBe(1);
     await roasted();
     await stage.settle();
     expect(await people()).toBe(1);
@@ -95,6 +102,196 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     // Once, however often the clock looks.
     await stage.given.clock({ minutes: 61 });
     expect((await stage.mailsTo(owen.email)).filter((t) => t === "batch_not_right")).toHaveLength(1);
+  });
+
+  it("stopped, and nobody has said that it was roasted: it stays there, at the counter and in the mail", async () => {
+    const lines = [{ coffee: RWANDA }];
+    const [a, b] = [await order({ lines }), await order({ lines, ship: [shop] })];
+    await stage.given.clock({ to: `${WED}T15:30:00Z` });
+    const stopId = await smoke();
+    const given = await ana.ask(handOver, { params: { shop, number: a }, body: { proof: "name" } });
+    const label = await ana.ask(printLabels, { params, body: { boxes: [{ number: b }] } });
+    expect([given.status, label.status]).toEqual([409, 409]);
+    // With a new bag the first order is over, and the shop is paid for it.
+    await chooses(a, stopId, "new_bag");
+    expect((await his(a)).state).toMatchObject({ is: "never_had_it", instead: "new_bag" });
+  });
+
+  it("stopped, and then the shop makes it in its next roast: nothing to choose about the first one", async () => {
+    const number = await order({ lines: [{ coffee: RWANDA }] });
+    await stage.given.clock({ to: `${WED}T15:30:00Z` });
+    const what = { shop, coffee: "rwanda-nyamasheke", roastedOn: TUE, message: "Metal fell in." };
+    const { stopId: id } = await stage.given.stopBatch({ ...what, kind: "safety" });
+    await stage.settle();
+    const { id: roast, next } = await plan();
+    await ana.call(moveRoast, { params: { shop, id: roast }, body: { on: next ?? "", reason: "repair" } });
+    await stage.settle();
+    expect((await his(number)).state).toMatchObject({ is: "asks", about: "moved" });
+    const stop = await owen.browser.call(getMyStop, { params: { number, id } });
+    expect(stop.choice).toBe("other_roast");
+    await stage.given.clock({ days: 1 });
+    // Once. They have had no money, and their bag was never in their hands.
+    expect((await stage.mailsTo(owen.email)).filter((m) => m === "do_not_drink")).toHaveLength(1);
+  });
+
+  describe("nobody should drink it, and whoever has it at home is warned", () => {
+    const one = (coffee: { coffee: string; size?: string }) => order({ lines: [coffee] });
+    const stop = (roastedOn = TUE) =>
+      stage.given.stopBatch({
+        shop,
+        coffee: "ethiopia-guji-hambela",
+        roastedOn,
+        kind: "safety",
+        message: "Metal fell in. Please do not drink it.",
+      });
+    const give = (number: string, more: object = {}) =>
+      ana.call(handOver, { params: { shop, number }, body: { proof: "name", ...more } });
+    const tells = (b: Browser, number: string, kind: ProblemKind, more: object = {}) =>
+      b.call(reportProblem, { params: { number }, body: { kind, ...more } });
+
+    it.each<[string, number, () => Promise<string>]>([
+      [
+        "it was handed over before somebody pressed “All roasted”",
+        1,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: `${WED}T15:30:00Z` });
+          await give(number);
+          await stop();
+          return number;
+        },
+      ],
+      [
+        "it left before anybody pressed “All roasted”, and then the shop says that it was another day than planned",
+        1,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: `${WED}T15:30:00Z` });
+          await give(number);
+          const { id } = await plan();
+          await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: WED } });
+          await stop(WED);
+          return number;
+        },
+      ],
+      [
+        "it left an hour before “All roasted”, and that roast came a day early",
+        1,
+        async () => {
+          const lee = await stage.customer("Lee Park");
+          await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+          await roasted();
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: "2027-04-26T23:05:00Z" });
+          await give(number);
+          await stage.given.clock({ minutes: 20 });
+          const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-27" } });
+          await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: "2027-04-26" } });
+          await stop("2027-04-26");
+          return number;
+        },
+      ],
+      [
+        "their money went back before the stop, and nobody had pressed “Hand over”: also once more on the next day",
+        2,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "ready" });
+          await tells(owen.browser, number, "burnt_or_stale", { wants: "refund" });
+          await stop();
+          await stage.given.clock({ days: 1 });
+          return number;
+        },
+      ],
+      [
+        "our rule had stopped it and told nobody, and then the shop tells them",
+        1,
+        async () => {
+          const lee = await stage.customer("Lee Park");
+          const theirs = await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+          const number = await one({ coffee: GUJI });
+          for (const n of [theirs.number, number])
+            await stage.given.until({ number: n, status: "handed_over" });
+          await tells(lee.browser, theirs.number, "foreign_object", { phone: "7735550118" });
+          await stop();
+          return number;
+        },
+      ],
+      [
+        "a tablet without a signal gave it away after the stop: once more, because they hold it now",
+        2,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "ready" });
+          await stop();
+          await stage.given.clock({ minutes: 20 });
+          const at = new Date(stage.outside.clock.now().getTime() - 600_000).toISOString();
+          await give(number, { at });
+          return number;
+        },
+      ],
+      [
+        "they have not opened the letter: once more on the next day, although their money is back",
+        2,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "handed_over" });
+          await stop();
+          await stage.given.clock({ days: 1 });
+          return number;
+        },
+      ],
+      [
+        "it is in a set, and the other coffee in it turned out to be fine",
+        2,
+        async () => {
+          const aSet = await stage.given.aSet();
+          const lee = await stage.customer("Lee Park");
+          const theirs = await stage.given.order({ email: lee.email, lines: [aSet] });
+          const number = await one(aSet);
+          for (const n of [theirs.number, number]) await stage.given.handOver({ number: n });
+          const { reportId } = await tells(lee.browser, theirs.number, "felt_ill", { phone: "7735550118" });
+          const jamie = await stage.us("jamie");
+          const { stops } = await jamie.call(getOurProblem, { params: { id: reportId } });
+          for (const { id } of stops)
+            await jamie.call(tellAboutStop, { params: { id }, body: { message: "Please do not drink it." } });
+          await stage.settle();
+          const params = { id: stops[0]?.id ?? "" };
+          await jamie.call(reopenOurStop, { params, body: { because: "It was the other one" } });
+          return number;
+        },
+      ],
+    ])("%s", async (_, times, happens) => {
+      const number = await happens();
+      await stage.settle();
+      const letters = await stage.mailsTo(owen.email);
+      expect(letters.filter((m) => m === "do_not_drink")).toHaveLength(times);
+      expect(letters).not.toContain("false_alarm");
+      const { items, stops } = await his(number);
+      expect([items.map((i) => i.stayed), stops.some((s) => s.fineAgain)]).toEqual([[false], false]);
+    });
+  });
+
+  it("they had it on the evening before its roast, out of the roast a week ago: it keeps that day", async () => {
+    const lee = await stage.customer("Lee Park");
+    await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+    await roasted();
+    const number = await order({ lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-26T23:05:00Z" });
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    await stage.given.clock({ to: "2027-04-27T15:30:00Z" });
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-27" } });
+    await ana.ask(markRoasted, { params: { shop, id }, body: { products: null } });
+    expect((await his(number)).items.map((i) => i.roastedOn)).toEqual([TUE]);
+  });
+
+  it("a wrong tap, “Hand over” and “Undo”, before its roast: the bag is still in the plan", async () => {
+    const number = await order({ lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-19T23:05:00Z" });
+    const before = await plan();
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    await ana.call(undoHandOver, { params: { shop, number } });
+    expect((await plan()).coffees).toEqual(before.coffees);
   });
 
   it("nobody packs it, and the other one goes on the shelf and over the counter", async () => {

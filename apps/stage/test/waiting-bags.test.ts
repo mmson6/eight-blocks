@@ -4,12 +4,12 @@ import {
   getOrder,
   getRoaster,
   getStop,
+  makeFriendLink,
   markReady,
   type ProblemKind,
   printLabels,
   reopenOurStop,
   reportProblem,
-  sendToFriend,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -109,7 +109,7 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       const [longer] = await lettersTo(dana.email, "ready");
       expect(longer?.text).toContain("Closed Thu, Apr 22 to Fri, Apr 23");
 
-      await dana.browser.call(sendToFriend, {
+      await dana.browser.call(makeFriendLink, {
         params: { number: dana.number },
         body: { email: "lee@example.com" },
       });

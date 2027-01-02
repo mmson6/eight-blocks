@@ -39,7 +39,6 @@ export interface TasteAnswers {
 
 /** Whoever took the place of an email address, and until when the old one can take it back (Web 5.44). */
 export interface EmailChange {
-  readonly id: string;
   readonly userId: string;
   readonly from: string;
   readonly to: string;
@@ -74,7 +73,8 @@ export interface Accounts {
     readonly undoUntil: Date;
   }): Promise<string>;
   emailChange(tokenHash: string): Promise<EmailChange | null>;
-  emailChangeUndone(id: string, at: Date): Promise<void>;
+  /** This one is taken back, and every later one with it: whoever had the account meanwhile may have changed it again. */
+  emailChangeUndone(c: EmailChange, at: Date): Promise<void>;
   /** What waits for the old address waits for the new one, and a "stop" holds for both. */
   moveAddress(
     from: string,

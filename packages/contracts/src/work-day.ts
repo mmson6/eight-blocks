@@ -318,8 +318,8 @@ export const markRoasted = endpoint({
   params: byId,
   body: z.object({
     /** null: everything. */
-    products: z.array(z.uuid()).max(100).nullable(),
-    /** Pressed after midnight, or on the next morning. This day stands on every bag. */
+    products: z.array(z.uuid()).min(1).max(100).nullable(),
+    /** This day stands on every bag. Once the day of the roast is over somebody has to say it. */
     on: Day.optional(),
     ago: Ago,
     /** What becomes of the others. */
