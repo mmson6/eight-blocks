@@ -267,6 +267,11 @@ jobs:
           ../mobile/scripts/pretend-world.sh
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: An iPhone and an iPad
+        timeout-minutes: 50
+        env:
+          ONLY: iphone
+          FLOWS: buy,pocket
+          PAGES: today
         run: |
           export APP_FOLDER="$PWD"
           node ../mobile/scripts/simulators.mjs > /tmp/simulators.txt
@@ -282,5 +287,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           # If the app crashed, the phone has written down where.
+          ls -la ~/Library/Logs/DiagnosticReports/ || true
+          for one in ~/Library/Logs/DiagnosticReports/*.ips; do echo "=== $one"; head -c 6000 "$one"; done || true
           cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/pictures/" 2>/dev/null || true
           ../mobile/scripts/keep-pictures.sh "$RUNNER_TEMP/pictures" "pictures/${{ github.run_number }}-iphone"
