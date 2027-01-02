@@ -178,7 +178,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
           const said = { category: row.category, amount: row.cents, every, endedOn: null };
           if (!old) {
             const first = { ...said, name: COST_NAME[row.category], nextOn: firstDue(every, today) };
-            const startsOn = beginsOn(desk.regular, row.category, today);
+            const startsOn = beginsOn(desk.regular, first, today);
             await tx.numbers.saveRegular(m.shopId, { ...first, id: null, startsOn }, now);
           } else if (old.amount !== row.cents || old.every !== every) {
             const nextOn = old.every === every ? old.nextOn : firstDue(every, today);

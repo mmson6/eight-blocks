@@ -240,7 +240,7 @@ export function makeNumbersPaying(deps: PayingDeps) {
             ? await changeRegular(tx, m.shopId, old, said, { from: r.nextOn, today, now })
             : await tx.numbers.saveRegular(
                 m.shopId,
-                { ...said, id: null, startsOn: beginsOn(desk.regular, said.category, today) },
+                { ...said, id: null, startsOn: beginsOn(desk.regular, said, today) },
                 now,
               ),
         };

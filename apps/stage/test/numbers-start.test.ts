@@ -453,10 +453,11 @@ describe.skipIf(!adminUrl)("the numbers of a shop that begins", () => {
     const filed = { from: "2027-04-01", filedOn: "2027-07-20", paidCents: null, confirmation: null };
     await ana.call(taxFiled, { params, body: filed });
     expect((await sheet()).sheet.toPay).toBe(over.toPay.onTime);
-    // Whoever files once a year can type as far back as the form asks.
+    // Whoever files once a year from now on is asked for what comes after that one, and can type as far back.
     await ana.call(saveNumbersSetting, { params, body: { salesTaxEvery: "year" } });
     await stage.given.clock({ to: "2028-01-10T10:00:00-05:00" });
     ana = await stage.team("ana");
-    expect((await type({ website: 50_000 }, { sure: true }, "2027-01-04")).status).toBe(200);
+    expect(await sheet()).toMatchObject({ from: "2027-07-01", until: "2027-12-31" });
+    expect((await type({ website: 50_000 }, { sure: true }, "2027-06-28")).status).toBe(200);
   });
 });

@@ -179,6 +179,13 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
       await typed(cents);
       expect((await week()).kept).toBe(last.kept);
     }
+    // They move: the new place beside the old one, whose last day is known, is no cost of the weeks before.
+    const place = { name: "Rent, new place", category: "rent", cents: 250_000, every: "month" } as const;
+    await ana.call(saveRegularCost, {
+      params,
+      body: { ...place, id: null, nextOn: "2027-05-01", endedOn: null },
+    });
+    expect((await week()).kept).toBe(last.kept);
     // Something with payments ends, but is never gone.
     const gone = await ana.ask(deleteRegularCost, { params: { ...params, id: rent.id } });
     expect([gone.status, gone.code]).toEqual([409, "too_late"]);

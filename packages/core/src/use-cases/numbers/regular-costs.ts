@@ -12,13 +12,19 @@ export type RegularSaid = Omit<RegularRow, "id" | "startsOn" | "typedOn">;
 export const keepsPast = (r: Pick<RegularRow, "typedOn" | "startsOn">, today: PlainDate): boolean =>
   r.typedOn < today && (r.startsOn === null || r.startsOn <= today);
 
-/** A cost that is typed for the first time was always there. After one that is over it begins today, or the weeks before would have both. */
-export const beginsOn = (
+/**
+ * A cost that is typed for the first time was always there. After one that is over it begins today, and beside one whose last day is known with its
+ * first payment, or the weeks before would have both.
+ */
+export function beginsOn(
   all: readonly Pick<RegularRow, "category" | "endedOn">[],
-  category: RegularRow["category"],
+  { category, nextOn }: Pick<RegularRow, "category" | "nextOn">,
   today: PlainDate,
-): PlainDate | null =>
-  all.some((r) => r.category === category && r.endedOn !== null && r.endedOn < today) ? today : null;
+): PlainDate | null {
+  const ends = all.flatMap((r) => (r.category === category && r.endedOn !== null ? [r.endedOn] : []));
+  if (ends.length === 0) return null;
+  return ends.some((d) => d >= today) && nextOn > today ? nextOn : today;
+}
 
 /** What a cost is from a day on: its amount, its next day, and its end. */
 export async function changeRegular(

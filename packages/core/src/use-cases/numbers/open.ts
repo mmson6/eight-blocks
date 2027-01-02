@@ -192,22 +192,18 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
   const every: FilesEvery = desk.setting.salesTaxEvery ?? guessEvery(book, shop);
   /** The newest first. Each has its own two days, because a state can change how often a shop files. */
   const filings = desk.filings.filter((f) => f.filedOn !== null);
-  /** What of this period is in no return yet. Null: nothing. */
+  const lastIn = (p: Period) => filings.find((f) => f.from <= p.until && f.until >= p.from);
+  /** What of this period comes after the last return in it. Null: nothing. What lies before the first one was filed without us. */
   const openPart = (p: Period): Period | null => {
-    let from = p.from;
-    for (;;) {
-      const filed = filings.find((f) => f.from <= from && f.until >= from);
-      if (!filed) return { from, until: p.until };
-      if (filed.until >= p.until) return null;
-      from = addDays(filed.until, 1);
-    }
+    const filed = lastIn(p);
+    if (!filed) return p;
+    return filed.until >= p.until ? null : { from: addDays(filed.until, 1), until: p.until };
   };
-  /** The return that begins on this day: the one that was filed, or what is open of its period. */
+  /** The return that begins on this day, or else the one that its period waits for, or else the last one in it. */
   const returnFrom = (from: PlainDate): Period => {
-    const filed = filings.find((f) => f.from === from);
-    if (filed) return { from, until: filed.until };
     const period = periodOf(every, from);
-    return openPart(period)?.from === from ? { from, until: period.until } : period;
+    const it = filings.find((f) => f.from === from) ?? openPart(period) ?? lastIn(period) ?? period;
+    return { from: it.from, until: it.until };
   };
 
   /** The return for one period: from what was sold, month by month, with the rate that each month had. */
@@ -339,8 +335,9 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       (await tx.numbers.paidHere(shopId, p.from, p.until)).some((x) => x.filedBy === "roastery");
     const period = periodBefore(every, periodOf(every, today));
     // Never before the shop told us or sold anything: those returns it filed without us.
+    const running = periodOf(every, today);
     if ((first === null || period.until < first) && !(await soldHere(period)))
-      return taxFor(periodOf(every, today));
+      return taxFor(openPart(running) ?? running);
     let waits = openPart(period);
     for (
       let p = periodBefore(every, period);
