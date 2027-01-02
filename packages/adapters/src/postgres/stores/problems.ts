@@ -16,6 +16,7 @@ import { heldBackIn, IS_OF_STOP, isOf, linesFrom, STOP_COUNTS } from "../open-ma
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { talksNow } from "../talk-now";
 import { tellLockScreens } from "./lock-screens";
 
 const BEANS = ["old_date", "burnt_or_stale", "bad_smell_or_mold", "foreign_object"];
@@ -223,6 +224,23 @@ export function problemStore(trx: Scoped): Problems {
           .limit(200)
           .execute();
         return rows.map((r) => r.id);
+      }),
+
+    waitForUs: (now) =>
+      asSystem(trx, async () => {
+        const waits = async (table: "problem_report" | "support_thread", status: readonly string[]) => {
+          const { rows } = await sql<{ id: string }>`
+            select id from ${sql.table(table)} where status = any(${[...status]}) order by created_at limit 200`.execute(
+            trx,
+          );
+          return rows.map((r) => r.id);
+        };
+        const [reports, talks] = [
+          await waits("problem_report", ["open", "second_look"]),
+          await waits("support_thread", ["open"]),
+        ];
+        const [factsOf, stateOf] = [await reportFacts(trx, reports), await talksNow(trx, talks, now)];
+        return [...reports.map((id) => reportNow(factsOf(id))), ...talks.map(stateOf)];
       }),
 
     askShop: (q) =>

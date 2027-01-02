@@ -23,16 +23,18 @@ export function ourShopStore(trx: Scoped): OurShops {
 
     dropPlansAfter: (shopId, after) =>
       asSystem(trx, async () => {
-        await trx
+        const gone = await trx
           .deleteFrom("roastery_fee_assignment")
           .where("roastery_id", "=", shopId)
           .where("starts_at", ">=", after)
+          .returning(["id", "starts_at"])
           .execute();
+        return gone.map((r) => ({ id: r.id, startsAt: r.starts_at }));
       }),
 
     addPlan: (shopId, o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("roastery_fee_assignment")
           .values({
             roastery_id: shopId,
@@ -42,7 +44,9 @@ export function ourShopStore(trx: Scoped): OurShops {
             told_at: o.toldAt,
             set_by: o.by,
           })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
 
     endPlansAt: (shopId, at, toldAt) =>

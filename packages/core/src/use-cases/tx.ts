@@ -15,6 +15,7 @@ import type { Acquisition, PricingData } from "../pricing/types";
 import type { CarrierClaim } from "../problems/carrier-claim";
 import type { Payer, ProblemKind } from "../problems/handling";
 import type { ReportNow, ReportStatus } from "../problems/report-now";
+import type { TalkNow } from "../problems/talk-now";
 import type { EveryWeeks } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
@@ -1096,6 +1097,8 @@ export interface Problems {
   /** `unfinished`: the shop has never heard of it. */
   close(id: string, why: "turned_up" | "no_answer" | "unfinished", at: Date): Promise<void>;
   quietSince(since: Date): Promise<string[]>;
+  /** Reports and conversations that wait for an answer of ours. */
+  waitForUs(now: Date): Promise<readonly (ReportNow | TalkNow)[]>;
   askShop(o: {
     readonly reportId: string;
     readonly roasteryId: string;

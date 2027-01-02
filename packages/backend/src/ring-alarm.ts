@@ -163,6 +163,12 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "/businesses",
     how: "quiet",
   }),
+  answers_late: (_trx, about) => ({
+    title: "Somebody waits for our answer",
+    text: `${w.count(Number(about.many ?? 0), "question or report", "questions and reports")} longer than the hours that we have named. They stand under Problems and Messages.`,
+    path: "/problems",
+    how: "quiet",
+  }),
   refund_failed: () => ({
     title: "A refund came back",
     text: "The card is closed. Pay it another way.",

@@ -145,12 +145,14 @@ function TownSheet({
 }) {
   const router = useRouter();
   const last = t?.coming ?? t?.now ?? null;
+  // It has not begun, or it began today. So its day can be put right, too.
+  const isNew = last !== null && last.from >= today;
   const [f, setF] = useState({
     town: t?.town ?? "",
     region: t?.region ?? "",
     groceries: typedRate(last?.groceries),
     general: typedRate(last?.general),
-    from: today,
+    from: isNew ? last.from : today,
     source: t?.source ?? "",
   });
   const { busy, wrong, setWrong, run } = useCall();
@@ -159,7 +161,11 @@ function TownSheet({
     setWrong("");
   };
   const [groceries, general] = [bpsOf(f.groceries), bpsOf(f.general)];
-  const isSame = last !== null && groceries === last.groceries && general === last.general;
+  const isSame =
+    last !== null &&
+    groceries === last.groceries &&
+    general === last.general &&
+    (!isNew || f.from === last.from);
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (f.town.trim().length < 2) return setWrong("Which town?");
@@ -227,7 +233,7 @@ function TownSheet({
             Beans count as groceries. Drinks, mugs and filters are everything else. The whole rate: state,
             county, transit and town together.
           </Muted>
-          {isSame ? null : (
+          {isSame && !isNew ? null : (
             <div className="narrow-tool">
               <Field
                 label="Since"

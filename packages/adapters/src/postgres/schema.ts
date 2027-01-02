@@ -62,6 +62,7 @@ export interface AccountStopTable {
 
 export interface AgreementVersionTable {
   version: string;
+  id: Generated<string>;
   starts_on: PlainDate;
   file_key: string;
   changes: Generated<string[]>;
@@ -2661,6 +2662,7 @@ export interface TaxYearTable {
 
 export interface TermsChangeTable {
   starts_on: PlainDate;
+  id: Generated<string>;
   changes: string[];
   told_at: Date;
   added_by: string;

@@ -44,7 +44,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Phones we would forget (`phones_we_would_forget`) | Daily | A phone of a team has not opened the app for 53 days. A week later we would forget it, and nobody would know that it hears nothing | This phone | It is marked as warned |
 | A shop that gave notice (`shops_that_leave`, `finishLeaving`) | Nightly | The night after its last day new orders end, also those of a break that would have ended later. Each regular order there ends, and what the bank had set aside goes back. Each business account closes. Once every order is out, every invoice of ours to a business is paid and its money has gone: the page shows public facts again or goes away, and its pictures are deleted | Its regular customers: `regular_stopped`. Its businesses: `business_account`. The owners at the end: 5.40 | Looks only at shops that are not done, and what has ended does not end again |
 | An invoice by email | When the mail company tells us (`letterNews`) | A letter to the shop’s address for invoices (17.3). Each PDF and photo in it is kept, read, and waits on the costs page for a yes. Logos in the text and other files are left out. Nothing in a letter is ever done, because anybody can write to that address | 5.81, only to somebody of the team who forgot the paper | One key for each letter, and one for each paper in it |
-| Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report that waits for one of us for more than 4 working hours: an alarm | We | Only open reports change |
+| Reports that wait | Every hour | No photo after 7 days, or no answer to our question: closed, and the customer can send it again until the 14 days are over **(proposed)**. A report or a question that waits for one of us longer than the hours we have named: an alarm, once on each working day | We | Only open reports change. One key for each day |
 
 ### Every night (between 1:00 and 5:00 am in the time zone of the market)
 
@@ -657,7 +657,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | Apple believes our cards for the wallet only for 30 more days, and once more 7 days before (`wallet_ends`) | Email. In the last week by phone, daytime | The same day |
 | A shop is late with an order | A line on 10.1 | The same day |
 | A bank dispute has to be answered within 3 days | Email. On the last day by phone | The same day |
-| A question or a report waits more than 4 working hours | Email | The same day |
+| A question or a report waits longer than the hours we have named (`answers_late`) | Message, once on each working day, with how many **(proposed)** | The same day |
 | A claim, a license or an opening waits for one working day | A line on 10.1 | The next working day |
 | Sales near $100,000 in twelve months | Email | A month |
 

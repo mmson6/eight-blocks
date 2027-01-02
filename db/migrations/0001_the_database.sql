@@ -904,13 +904,15 @@ create trigger fee_rule_stays before update or delete on fee_rule
 -- stands from which day the next ones count, and what we said about them.
 create table terms_change (
   starts_on date primary key,
+  -- One that was taken back is gone, and the right one can begin on the same day. Its letters are about this one, so they count as new.
+  id        uuid not null unique default gen_random_uuid(),
   changes   text[] not null check (cardinality(changes) between 1 and 12),
   told_at   timestamptz not null,
   added_by  text not null,
   check (starts_on >= (told_at at time zone 'UTC')::date + 29)
 );
 alter table terms_change enable row level security;
-grant select (starts_on, changes) on terms_change to eb_app;
+grant select (id, starts_on, changes) on terms_change to eb_app;
 grant select, insert, delete on terms_change to eb_system;
 create policy system_all on terms_change for all to eb_system using (true) with check (true);
 create policy public_read on terms_change for select to eb_app using (true);
@@ -1333,6 +1335,8 @@ create policy job_read on roastery_license for select to eb_numbers using (true)
 -- a shop that has not signed it takes no new orders.
 create table agreement_version (
   version    text primary key,
+  -- As in `terms_change`.
+  id         uuid not null unique default gen_random_uuid(),
   starts_on  date not null unique,
   -- the full text
   file_key   text not null,

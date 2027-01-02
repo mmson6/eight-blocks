@@ -11,7 +11,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **account_stop**: **id**= uuid, user_id? text, email? citext, because text, stopped_by text, stopped_at= timestamptz, lifted_at? timestamptz, email_hash? text
 
-**agreement_version**: **version** text, starts_on date, file_key text, changes= _text, told_at? timestamptz, created_at= timestamptz
+**agreement_version**: **version** text, id= uuid, starts_on date, file_key text, changes= _text, told_at? timestamptz, created_at= timestamptz
 
 **announcement**: **id**= uuid, roastery_id →roastery, about new_coffee/just_roasted/closed_days, product_id? →product, body text, written_by text, sent_at timestamptz, sent_to= int4, goes_out_on date, went_out_at? timestamptz
 
@@ -375,7 +375,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **tax_year**: **roastery_id** →roastery, **year** int2, miles? int4, home_office_sqft? int4, sent_at? timestamptz
 
-**terms_change**: **starts_on** date, changes _text, told_at timestamptz, added_by text
+**terms_change**: **starts_on** date, id= uuid, changes _text, told_at timestamptz, added_by text
 
 **timeline_note**: **id**= uuid, roastery_id →roastery, on_date date, about weather/price/event/holiday/broken/other, body text, every_year= bool, added_by text, created_at= timestamptz
 

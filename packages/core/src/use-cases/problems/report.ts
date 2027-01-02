@@ -10,8 +10,9 @@ import type { Clock } from "../../shared/clock";
 import { REPORT_WAITS_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
-import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { addDays, daysBetween, nextWorkday, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
+import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
 import { oneByOne } from "../one-by-one";
@@ -649,6 +650,21 @@ export async function reportAndOrder(
   if (report.itemId && !item) throw new NotFound("order line");
   return { report, order, affected: { item, bags: report.bags } };
 }
+
+/** Somebody waits longer for one of us than the hours that we have named. We hear it once a day, on a working day. */
+export const makeRingLateAnswers =
+  ({ unit, clock }: ReportDeps) =>
+  (): Promise<number> =>
+    unit.run(SYSTEM, async (tx) => {
+      const now = clock.now();
+      const today = localTime(now, OUR_TIME_ZONE).day;
+      if (nextWorkday(today) !== today) return 0;
+      const waiting = await tx.problems.waitForUs(now);
+      const late = waiting.filter((x) => "answerBy" in x && x.answerBy < now).length;
+      if (late === 0 || !(await tx.once(`answers late ${today}`))) return 0;
+      await tx.outbox.add({ kind: "alarm", about: { what: "answers_late", many: String(late), day: today } });
+      return 1;
+    });
 
 /** No photo, or no answer to our question, for a week: closed. It can be told again until the days for it are over. */
 export const makeCloseQuietReports =

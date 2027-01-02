@@ -55,7 +55,9 @@ export const makeCloseDays =
         if (result.fees !== 0) await tx.books.write(stripeFee(cents(result.fees)), about);
         if (result.toOurBank !== 0) await tx.books.write(wentToOurBank(cents(result.toOurBank)), about);
         if (result.differences.length === 0) return;
-        await tx.switches.set("send_payouts", { on: false, by: THE_BOOKS, at });
+        // What one of us has stopped already stays with them, and does not go on when the day is explained.
+        if (await tx.switches.isOn("send_payouts"))
+          await tx.switches.set("send_payouts", { on: false, by: THE_BOOKS, at });
         await tx.outbox.add({ kind: "alarm", about: { what: "books_differ", day } });
       });
       closed += 1;

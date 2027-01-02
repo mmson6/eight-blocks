@@ -155,6 +155,9 @@ describe.skipIf(!adminUrl)("a problem", () => {
       state: { is: "with_us", answerBy: expect.any(String), isSecond: false },
       amountCents: 4513,
     });
+    // The hour that we named is over, and our phones say so.
+    await stage.given.clock({ days: 1, minutes: 60 });
+    expect((await stage.given.alarms()).map((a) => a.title)).toContain("Somebody waits for our answer");
     await stage.given.weDecide({ number, does: "refund" });
     expect(await page(browser, number)).toMatchObject({
       state: { is: "refunded", bag: { is: "never_came" } },

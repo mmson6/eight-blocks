@@ -67,7 +67,11 @@ export const JOBS: readonly JobSpec[] = [
     next: everyMinutes(60),
     run: (app) => allOf(app.askAboutSilentBoxes, app.askAboutLateBoxes, app.giveBackOldLabels),
   },
-  { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
+  {
+    name: "reports_that_wait",
+    next: everyMinutes(60),
+    run: (app) => allOf(app.closeQuietReports, app.ringLateAnswers),
+  },
   // Nobody said where a gift goes: after fourteen days the giver has the money back.
   { name: "gifts_unanswered", next: everyMinutes(10), run: (app) => app.gifts.giveUp() },
   // The next turn of regular orders of businesses, roasts that moved, and questions that nobody answered.

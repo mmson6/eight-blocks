@@ -212,13 +212,20 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
       until: "2027-05-28",
       next: { on: "2027-05-29", name: "Standard" },
     });
+    // A day later we think again, and she hears that as well. Then it comes after all, with a letter of its own.
+    for (const plan of ["partner", "standard"]) {
+      const body = { plan, from: "2027-05-29", until: null };
+      await again.call(setShopPlan, { params, body });
+    }
+    await stage.settle();
+    expect((await stage.mailsTo(ANA)).slice(-3)).toEqual(["fee_changes", "fees_stay", "fee_changes"]);
     // The clock job does not write the same thing a second time.
     await stage.given.clock({ to: at10("2027-04-30") });
     await stage.given.clock({ to: at10("2027-05-28") });
     expect(await planOfOrder("omar@example.com")).toBe("partner");
     await stage.given.clock({ to: at10("2027-05-29") });
     expect(await planOfOrder("kai@example.com")).toBe("standard");
-    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(3);
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(4);
   });
 
   it("whoever gives notice keeps today's fee until the last order", async () => {

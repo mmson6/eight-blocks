@@ -150,6 +150,9 @@ export function shopNewsStore(trx: Scoped): ShopNews {
           where r.market_id = ${marketId}::uuid and r.status in ('active', 'paused')
             and a.starts_at <= ${now} and a.ends_at > ${now} and a.ends_at <= ${before}
             and fee_is_dearer(next.plan, fee_plan_on(a.fee_plan_id, a.ends_at - interval '1 second'))
+            -- What one of us set for that day had a letter of its own.
+            and not exists (select 1 from roastery_fee_assignment n
+                            where n.roastery_id = a.roastery_id and n.starts_at = a.ends_at and n.told_at is not null)
             -- Whoever has given notice keeps the rate until the last order.
             and not exists (select 1 from roastery_notice x where x.roastery_id = r.id and x.withdrawn_at is null)`.execute(
           trx,

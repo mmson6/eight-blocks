@@ -20,7 +20,11 @@ export interface OurShops {
   /** Our own hold, with the words that the owner reads. */
   hold(shopId: string, o: { readonly note: string; readonly by: string; readonly at: Date }): Promise<void>;
   /** Plans that begin after this moment go: another one takes their place. */
-  dropPlansAfter(shopId: string, after: Date): Promise<void>;
+  /** What was planned from then on does not come. */
+  dropPlansAfter(
+    shopId: string,
+    after: Date,
+  ): Promise<readonly { readonly id: string; readonly startsAt: Date }[]>;
   addPlan(
     shopId: string,
     o: {
@@ -31,7 +35,7 @@ export interface OurShops {
       readonly toldAt: Date | null;
       readonly by: string;
     },
-  ): Promise<void>;
+  ): Promise<string>;
   /** What ran until now ends in this moment. */
   endPlansAt(shopId: string, at: Date, toldAt: Date): Promise<void>;
   /** We end it. null: they have given notice themselves, or we have already. */
@@ -194,14 +198,27 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
         const isDear = sells(s) && isDearer(before, next);
         // The letter counts from the day on which it leaves.
         const toldAt = isDear ? atLocal(today, 0, s.timeZone) : null;
-        await tx.ourShops.dropPlansAfter(s.id, from);
-        await tx.ourShops.addPlan(s.id, { planId: next.id, from, until, toldAt, by: us.email });
+        const dropped = await tx.ourShops.dropPlansAfter(s.id, from);
+        const announced = await tx.ourShops.addPlan(s.id, {
+          planId: next.id,
+          from,
+          until,
+          toldAt,
+          by: us.email,
+        });
+        // Whoever had our letter about one of these hears that it does not come. Somebody may have given notice because of it.
+        for (const d of dropped)
+          await tx.outbox.add({
+            kind: "email",
+            email: "fees_stay",
+            about: { roasteryId: s.id, on: localTime(d.startsAt, s.timeZone).day, announced: d.id },
+          });
         if (toldAt) await tx.ourShops.endPlansAt(s.id, from, toldAt);
         if (sells(s) && (isDear || isDearer(next, before))) {
           await tx.outbox.add({
             kind: "email",
             email: "fee_changes",
-            about: { roasteryId: s.id, on: o.from },
+            about: { roasteryId: s.id, on: o.from, announced },
           });
         }
         await write(tx, us, slug, "plan_set", {
