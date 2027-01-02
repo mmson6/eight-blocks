@@ -265,7 +265,9 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(letters.every((m) => m.text.includes("Please keep this email"))).toBe(true);
     for (const to of [lee, MIA]) expect(await stage.mailsTo(to)).not.toContain("payout_sent");
     expect((await newOwner.call(getAgreement, { params })).signed).toBeNull();
-    expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: false, last4: null });
+    // The fourteen days without a bank begin with the first order of the new owner.
+    const bank = { ready: false, last4: null, pausesOn: null };
+    expect(await newOwner.call(getBank, { params })).toMatchObject(bank);
     expect(await stage.mailsTo(lee)).toContain("handed_over_roastery");
     expect(await stage.mailsTo(ANA)).toContain("handed_over_roastery");
 

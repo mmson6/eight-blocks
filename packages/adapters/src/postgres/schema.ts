@@ -2108,6 +2108,7 @@ export interface RoasteryTable {
   held_by: string | null;
   held_at: Date | null;
   left_at: Date | null;
+  owner_since: Date | null;
   rings_here: Generated<boolean>;
   roasts_late: Generated<boolean>;
   mail_comes_at: number | null;

@@ -318,11 +318,12 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .execute();
       }),
 
-    startOver: (shopId) =>
+    startOver: (shopId, at) =>
       asSystem(trx, async () => {
         await trx
           .updateTable("roastery")
           .set((e) => ({
+            owner_since: at,
             stripe_account_id: null,
             payouts_enabled: false,
             bank_last4: null,

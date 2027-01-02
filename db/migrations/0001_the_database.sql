@@ -972,6 +972,9 @@ create table roastery (
   held_at                       timestamptz,
   -- The day on which it was gone. Whoever comes back signs again, and begins with the fees that are on offer then.
   left_at                       timestamptz,
+  -- Somebody else has it since then: a hand-over, or a license after it had left. What was signed, earned and sold before is not theirs.
+  -- Null: whoever began it has it still.
+  owner_since                   timestamptz,
   -- A shop can switch it off, for example because people take their bags from an open shelf.
   rings_here                    boolean not null default true,
   -- They roast after closing, so we ask "Did you roast today?" at nine and not at six.
@@ -7099,8 +7102,7 @@ create function signature_that_counts(p_roastery uuid) returns setof roastery_ag
     select g.* from roastery_agreement g join roastery r on r.id = g.roastery_id
     where g.roastery_id = p_roastery
       and g.signed_at >= coalesce(r.left_at, '-infinity')
-      and g.signed_at >= coalesce(
-        (select max(t.accepted_at) from ownership_transfer t where t.roastery_id = r.id), '-infinity')
+      and g.signed_at >= coalesce(r.owner_since, '-infinity')
     order by g.signed_at desc limit 1
   $$;
 
